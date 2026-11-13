@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1adba27fac9e14c67bb1ebfd7cf98d9b, type: 3}
+  m_Name: Hydrogen
+  m_EditorClassIdentifier: Assembly-CSharp::ARChemLab.ElementDefinition
+  symbol: H
+  elementName: Hydrogen
+  atomicNumber: 1
+  atomicMass: 1.008
+  description: The lightest element. Two hydrogen atoms form H<sub>2</sub> gas.
+  accent: {r: 0.51, g: 0.92, b: 0.77, a: 1}
+  atomMaterial: {fileID: 2100000, guid: eb2a9064c035d4ee7b912fce2f6a7384, type: 2}
+  atomRadius: 0.012
+  maxAtoms: 4

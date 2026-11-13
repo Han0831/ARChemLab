@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1adba27fac9e14c67bb1ebfd7cf98d9b, type: 3}
+  m_Name: Oxygen
+  m_EditorClassIdentifier: Assembly-CSharp::ARChemLab.ElementDefinition
+  symbol: O
+  elementName: Oxygen
+  atomicNumber: 8
+  atomicMass: 15.999
+  description: An element essential for respiration. Two oxygen atoms form O<sub>2</sub>
+    gas.
+  accent: {r: 1, g: 0.6, b: 0.48, a: 1}
+  atomMaterial: {fileID: 2100000, guid: 4ea688231d8f24129b41ffbb3748b2c8, type: 2}
+  atomRadius: 0.016
+  maxAtoms: 2

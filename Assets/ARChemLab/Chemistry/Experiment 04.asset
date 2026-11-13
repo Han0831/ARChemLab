@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6ba75faf9a7a4aeaa694896ae6fb55f, type: 3}
+  m_Name: Experiment 04
+  m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ExperimentDefinition
+  number: 04
+  title: Burning methane
+  equation: "CH<sub>4</sub> + 2O<sub>2</sub>  \u2192  CO<sub>2</sub> + 2H<sub>2</sub>O"
+  tags: "Combustion  \xB7  Ignite"
+  condition: Ignite
+  playable: 0
+  observation: 
+  condenses: 0
+  requiredCondition: {fileID: 11400000, guid: 132383aee2b734e93900752bd5b34cf8, type: 2}
+  observations: []
+  reactants: []
+  products: []

@@ -6,8 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/ARChemLab/Scenes/Stage2_ChemLab.unity
+    guid: 71b3829791c364ca9992719d7baafa13
+  - enabled: 0
+    path: Assets/ARChemLab/Scenes/Stage1_SurfaceDetection.unity
+    guid: 068fc23465ef4489396a26a47c3277d9
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: cf0aae35a3699480fb1f264f8b29d179, type: 2}
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 48b0b99cd5fe0478cbdb2af1ee282772, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 0c0eb078326524a63816a049b4d02eb2, type: 2}
   m_UseUCBPForAssetBundles: 0

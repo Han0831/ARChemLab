@@ -1,0 +1,1 @@
+{"name": "ARChemLab.SurfaceTracking.Tests", "references": ["ARChemLab.SurfaceTracking", "Unity.XR.ARSubsystems", "ARChemLab.Chemistry"], "includePlatforms": ["Editor"], "optionalUnityReferences": ["TestAssemblies"]}
