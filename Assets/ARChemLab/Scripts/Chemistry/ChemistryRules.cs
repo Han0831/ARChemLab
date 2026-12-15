@@ -25,19 +25,65 @@ namespace ARChemLab
             return total;
         }
 
-        // Rich-text table comparing atoms before and after, for the result card.
+        // Rich-text table comparing atoms before and after, for the result card. More than two elements are
+        // laid out two to a row, so the table keeps the same height.
         public static string AtomTable(ExperimentDefinition experiment)
         {
-            var text = new StringBuilder("<color=#9AB0BA>Atom<pos=34%>Before<pos=64%>After</color>");
-            foreach (var element in Elements(experiment))
+            var elements = Elements(experiment);
+            if (elements.Count > 2)
+                return CompactAtomTable(experiment, elements);
+            var text = new StringBuilder("<color=#8C7B6B>Atom<pos=34%>Before<pos=64%>After</color>");
+            foreach (var element in elements)
             {
                 int before = AtomCount(experiment.reactants, element);
                 int after = AtomCount(experiment.products, element);
                 text.Append('\n').Append(element.symbol).Append(" (").Append(element.elementName).Append(')')
                     .Append("<pos=34%>").Append(before).Append("<pos=64%>").Append(after)
-                    .Append(before == after ? "  <color=#82EBC4>equal</color>" : "  <color=#FF9A7A>not equal</color>");
+                    .Append(before == after ? "  <color=#2B93AC>equal</color>" : "  <color=#C93638>not equal</color>");
             }
             return text.ToString();
+        }
+
+        private static string CompactAtomTable(ExperimentDefinition experiment, List<ElementDefinition> elements)
+        {
+            var text = new StringBuilder("<color=#8C7B6B>Atom<pos=15%>Before<pos=29%>After<pos=52%>Atom<pos=67%>Before<pos=81%>After</color>");
+            for (int i = 0; i < elements.Count; i++)
+            {
+                var element = elements[i];
+                int before = AtomCount(experiment.reactants, element);
+                int after = AtomCount(experiment.products, element);
+                bool left = i % 2 == 0;
+                text.Append(left ? "\n" : "<pos=52%>").Append(element.symbol)
+                    .Append(left ? "<pos=15%>" : "<pos=67%>").Append(before)
+                    .Append(left ? "<pos=29%>" : "<pos=81%>").Append(after)
+                    .Append(before == after ? "  <size=70%><color=#2B93AC>equal</color></size>" : "  <size=70%><color=#C93638>not equal</color></size>");
+            }
+            return text.ToString();
+        }
+
+        // Whether the learner needs this element here: when reactants are built from atoms, or when it is the
+        // solid piece laid on the bench by hand (the iron nail).
+        public static bool IsNeeded(ExperimentDefinition experiment, ElementDefinition element)
+            => experiment != null && element != null && (experiment.solidPiece == element
+                || (experiment.supply == ReactantSupply.BuildFromAtoms && RequiredAtoms(experiment, element) > 0));
+
+        // Whether this substance is poured in as a reactant here, or is the indicator or additive (dish soap) it uses.
+        public static bool IsNeeded(ExperimentDefinition experiment, MoleculeDefinition substance)
+        {
+            if (experiment == null || substance == null) return false;
+            if (experiment.indicator == substance || experiment.additive == substance) return true;
+            if (experiment.supply != ReactantSupply.PourLiquid) return false;
+            foreach (var reactant in experiment.reactants)
+                if (reactant.molecule == substance) return true;
+            return false;
+        }
+
+        public static bool IsProduct(ExperimentDefinition experiment, MoleculeDefinition substance)
+        {
+            if (experiment == null) return false;
+            foreach (var product in experiment.products)
+                if (product.molecule == substance) return true;
+            return false;
         }
 
         public static List<ElementDefinition> Elements(ExperimentDefinition experiment)

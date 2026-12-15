@@ -14,7 +14,16 @@ namespace ARChemLab
         [SerializeField] private Transform surfaceMarker;
         [SerializeField] private TMP_Text status;
         [SerializeField] private TMP_Text guidance;
+
+        // The step guide shows these hints in its step bar, so the label over the camera view can be hidden.
+        public string Hint => guidance != null ? guidance.text : "";
+        public void HideHintLabel()
+        {
+            if (guidance != null) guidance.gameObject.SetActive(false);
+        }
         [SerializeField] private RectTransform safeArea;
+        // "iPad" or "iPhone", for the scanning hints.
+        private static string Device => SystemInfo.deviceModel.StartsWith("iPad") ? "iPad" : "iPhone";
         [SerializeField] private LabBench bench;
         private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
         private readonly SurfaceStabilityFilter stability = new SurfaceStabilityFilter();
@@ -32,6 +41,20 @@ namespace ARChemLab
         private float lastTapTime = float.NegativeInfinity;
         private Vector2 lastTapPosition;
         private Vector3 smoothedPosition;
+        // Shared table: a guest's bench stands where the host locked it, on the host's AR anchor.
+        private bool following;
+        private System.Func<Transform> hostSpot;
+        // The anchor this phone locked the bench to, or null.
+        public ARAnchor LockedAnchor => lockedSurface != null ? lockedSurface.GetComponent<ARAnchor>() : null;
+        public ARAnchorManager Anchors => anchorManager;
+
+        public void Follow(System.Func<Transform> spot)
+        {
+            if (lockedSurface != null) Unlock();
+            following = spot != null;
+            hostSpot = spot;
+        }
+
 #pragma warning disable CS0414
         private bool coachingConfigured;
 #pragma warning restore CS0414
@@ -79,7 +102,7 @@ namespace ARChemLab
             }
             if (Application.isEditor)
             {
-                Clear("EDITOR PREVIEW", "Scan a tabletop on your iPhone");
+                Clear("EDITOR PREVIEW", $"Scan a tabletop on your {Device}");
                 return;
             }
             // ARKit owns this camera. Generic WebCam authorization must not gate AR.
@@ -103,6 +126,21 @@ namespace ARChemLab
                 Clear("FINDING POSITION", ARSession.state + " • " + ARSession.notTrackingReason + ". Move slowly in good light.");
                 return;
             }
+            if (following)
+            {
+                var spot = hostSpot();
+                if (spot == null)
+                {
+                    Clear("FINDING HOST LAB", "Stand beside the host and slowly scan the same table and lab spot.");
+                    return;
+                }
+                // A copy of the host's anchor, so the bench survives if the host moves the lab.
+                lockedSurface = new GameObject("Host lab spot").transform;
+                lockedSurface.SetPositionAndRotation(spot.position, spot.rotation);
+                if (bench != null) bench.Place(lockedSurface);
+                UpdateLocked();
+                return;
+            }
             ConfigureCoaching();
             int trackedPlanes = 0;
             foreach (var detected in planeManager.trackables)
@@ -111,7 +149,7 @@ namespace ARChemLab
                     trackedPlanes++;
             if (CoachingActive)
             {
-                Clear("FOLLOW THE GUIDE", "Move your iPhone slowly over the tabletop.");
+                Clear("FOLLOW THE GUIDE", $"Move your {Device} slowly over the tabletop.");
                 return;
             }
 
@@ -123,7 +161,7 @@ namespace ARChemLab
             if (!TryPickSurface(out var hitPose, out var normal, out var plane, out bool onDetectedPlane))
             {
                 Clear("SCANNING", trackedPlanes == 0
-                    ? "Point at a textured tabletop and move your iPhone slowly side to side."
+                    ? $"Point at a textured tabletop and move your {Device} slowly side to side."
                     : "Aim the target at the tabletop.");
                 return;
             }
@@ -154,7 +192,7 @@ namespace ARChemLab
             status.text = onDetectedPlane ? kind + " FOUND" : "ESTIMATING";
             guidance.text = onDetectedPlane ? "Hold still to lock the surface."
                 : "Keep moving slowly so ARKit can confirm this surface.";
-            status.color = new Color(0.98f, 0.78f, 0.48f);
+            status.color = LabTheme.OrangeText;
         }
 
         // Pins the lab to the table: an ARKit anchor on the plane keeps it in place however the phone moves.
@@ -184,7 +222,17 @@ namespace ARChemLab
 
         private void UpdateLocked()
         {
-            if (WasDoubleTapped())
+            if (following)
+            {
+                var spot = hostSpot();
+                if (spot != null)
+                {
+                    float ease = 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime);
+                    lockedSurface.SetPositionAndRotation(Vector3.Lerp(lockedSurface.position, spot.position, ease),
+                        Quaternion.Slerp(lockedSurface.rotation, spot.rotation, ease));
+                }
+            }
+            else if (WasDoubleTapped())
             {
                 Unlock();
                 Clear("SCANNING", "Aim the target at the tabletop.");
@@ -197,14 +245,14 @@ namespace ARChemLab
                 if (bench != null)
                     bench.SetVisible(false);
                 status.text = "FINDING POSITION";
-                status.color = new Color(0.69f, 0.77f, 0.79f);
+                status.color = LabTheme.Muted;
                 guidance.text = "Move slowly in good light. Your table spot is kept.";
                 return;
             }
             SurfacePose = new Pose(lockedSurface.position, lockedSurface.rotation);
             SurfaceReady = true;
             SetScreenBrackets(false);
-            status.color = new Color(0.51f, 0.92f, 0.77f);
+            status.color = LabTheme.Good;
             if (bench == null)
             {
                 reticle.ShowFixed(SurfacePose);
@@ -297,7 +345,7 @@ namespace ARChemLab
             reticle.Hide();
             SetScreenBrackets(true);
             status.text = label;
-            status.color = new Color(0.69f, 0.77f, 0.79f);
+            status.color = LabTheme.Muted;
             guidance.text = hint;
         }
     }

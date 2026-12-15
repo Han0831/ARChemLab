@@ -18,4 +18,6 @@ MonoBehaviour:
   tool: 0
   note: A spark gives the energy to start the reaction. Once started, it gives out
     lots of heat by itself.
+  actionPrompt: Press the spark generator button
+  toolHint: Press to spark
   available: 1

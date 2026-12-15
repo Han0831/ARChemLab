@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6ba75faf9a7a4aeaa694896ae6fb55f, type: 3}
+  m_Name: Experiment 05
+  m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ExperimentDefinition
+  number: 05
+  title: Elephant toothpaste
+  equation: "2H<sub>2</sub>O<sub>2</sub>  \u2192  2H<sub>2</sub>O + O<sub>2</sub>"
+  tags: "Decomposition  \xB7  Catalyst"
+  condition: Catalyst
+  playable: 1
+  observation: 
+  condenses: 0
+  requiredCondition: {fileID: 11400000, guid: c1d1fdb7775d04a698a667e903c48c8e, type: 2}
+  vessel: 4
+  supply: 1
+  supplyName: hydrogen peroxide
+  solidPiece: {fileID: 0}
+  solidName: 
+  indicator: {fileID: 0}
+  dropwise: {fileID: 0}
+  additive: {fileID: 11400000, guid: 7551d6c079f394eabb946997654473c2, type: 2}
+  idleNote: 'Only a few tiny bubbles: hydrogen peroxide does break down into water
+    and oxygen by itself, but so slowly it would take months. The reaction needs
+    its condition: a catalyst.'
+  readyNote: 'Catalyst ready. Stand back: this one is fast.'
+  takeaway: 'A catalyst speeds a reaction up without being used up: KI makes H<sub>2</sub>O<sub>2</sub>
+    give off its oxygen in seconds.'
+  blurb: Pour a catalyst into hydrogen peroxide and soap, and a column of foam bursts
+    out.
+  parSeconds: 150
+  wrongConditions:
+  - condition: {fileID: 11400000, guid: 132383aee2b734e93900752bd5b34cf8, type: 2}
+    explanation: A spark adds a burst of energy, but hydrogen peroxide is not a gas
+      mixture that can be lit. What it needs is something to speed up its breakdown.
+  - condition: {fileID: 11400000, guid: c11fff2fcae6f4e5cae337a8cf41dff4, type: 2}
+    explanation: Warming speeds it up a little, but far too little to see. It needs
+      something that takes part and comes out unchanged.
+  - condition: {fileID: 11400000, guid: 3b9ac969f8a3341609ab447859e538c2, type: 2}
+    explanation: An electric current splits water, but it does not make hydrogen
+      peroxide break down any faster.
+  observations:
+  - text: Foam bursts out
+    moment: 8
+  - text: Gets hot, steams
+    moment: 9
+  - text: Glowing splint relights
+    moment: 10
+  reactants:
+  - molecule: {fileID: 11400000, guid: 39416ab31ddf9421bb167657375e0130, type: 2}
+    count: 2
+  products:
+  - molecule: {fileID: 11400000, guid: 6ac3a284613584f20b819be76e8d7b03, type: 2}
+    count: 2
+  - molecule: {fileID: 11400000, guid: 4221635b801d84e149fac6485634683f, type: 2}
+    count: 1

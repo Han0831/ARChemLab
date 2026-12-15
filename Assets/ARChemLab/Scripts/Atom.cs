@@ -48,7 +48,7 @@ namespace ARChemLab
             atom.symbol.alignment = TextAlignmentOptions.Center;
             atom.symbol.color = Color.white;
             atom.symbol.outlineWidth = 0.25f;
-            atom.symbol.outlineColor = new Color32(10, 20, 26, 255);
+            atom.symbol.outlineColor = new Color32(43, 31, 24, 255);
             atom.symbol.text = element.symbol;
             atom.symbol.rectTransform.sizeDelta = Vector2.one;
 

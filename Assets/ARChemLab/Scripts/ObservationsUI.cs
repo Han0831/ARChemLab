@@ -32,7 +32,7 @@ namespace ARChemLab
         private void Update()
         {
             bool show = atoms.Experiment != null && atoms.Experiment.observations.Length > 0
-                && (atoms.AllInJar || atoms.Phase != LabPhase.Building) && atoms.Phase != LabPhase.Done;
+                && atoms.ShowObservations && atoms.Phase != LabPhase.Done;
             if (card.activeSelf != show)
             {
                 if (show && seen.Length != atoms.Experiment.observations.Length)
@@ -65,7 +65,7 @@ namespace ARChemLab
             {
                 bool done = i < seen.Length && seen[i];
                 if (i > 0) text.Append("     ");
-                text.Append(done ? "<color=#82EBC4>● " : "<color=#7F8E94>○ ")
+                text.Append(done ? "<color=#2B93AC>● " : "<color=#8C7B6B>○ ")
                     .Append(experiment.observations[i].text).Append("</color>");
             }
             return text.ToString();

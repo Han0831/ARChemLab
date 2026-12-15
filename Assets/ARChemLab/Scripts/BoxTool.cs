@@ -4,10 +4,34 @@ using UnityEngine;
 
 namespace ARChemLab
 {
-    // The ignition tool: a small spark generator with a red button. Docked beside the bell jar, two wires
-    // (red and blue) run to the terminals on the jar's base, which feed the electrodes inside. Pressing the
-    // button sends a spark across the electrode gap. Short callouts name the parts when it connects.
-    public sealed class SparkGeneratorTool : ConditionToolObject
+    // How one box-shaped tool looks and behaves: the spark generator (momentary button) and the
+    // DC power supply (switch that stays on) share everything else.
+    public sealed class BoxToolStyle
+    {
+        public string Name;
+        public string Face;
+        public string BodyCallout;
+        public string ElectrodeCallout;
+        public bool Latching;
+        public Color OnColor = new Color(0.88f, 0.16f, 0.13f);
+
+        public static readonly BoxToolStyle SparkGenerator = new BoxToolStyle
+        {
+            Name = "Spark generator", Face = "SPARK", BodyCallout = "Spark generator",
+            ElectrodeCallout = "Electrodes: the spark jumps the gap",
+        };
+
+        public static readonly BoxToolStyle PowerSupply = new BoxToolStyle
+        {
+            Name = "Power supply", Face = "DC  + / \u2212", BodyCallout = "Low-voltage DC power supply",
+            ElectrodeCallout = "Electrodes: + and \u2212", Latching = true, OnColor = new Color(0.35f, 0.85f, 0.45f),
+        };
+    }
+
+    // A condition tool shaped like a small box with one button: dragged in from the library, it docks
+    // beside the reaction vessel, its red (+) and blue (-) wires run to the ports on the base, and the
+    // vessel's electrodes rise. Pressing the button applies the condition. Callouts name the parts.
+    public sealed class BoxTool : ConditionToolObject
     {
         private const float CalloutSeconds = 6f;
         private static readonly Vector3 BodySize = new Vector3(0.042f, 0.022f, 0.032f);
@@ -29,14 +53,18 @@ namespace ARChemLab
         private float calloutTimer;
         private Vector3 target;
         private bool placed;
+        private BoxToolStyle style;
+        private bool switchedOn;
+        private float reject;
         private Quaternion dockRotation = Quaternion.identity;
 
         public override Collider Control => control;
 
-        public static SparkGeneratorTool Create(ConditionDefinition condition, LabBench bench, Material bodyMaterial,
-            Material buttonSource, Material wireSource, TMP_FontAsset font)
+        public static BoxTool Create(ConditionDefinition condition, LabBench bench, Material bodyMaterial,
+            Material buttonSource, Material wireSource, TMP_FontAsset font, BoxToolStyle style)
         {
-            var tool = new GameObject("Spark generator").AddComponent<SparkGeneratorTool>();
+            var tool = new GameObject(style.Name).AddComponent<BoxTool>();
+            tool.style = style;
             tool.Condition = condition;
             tool.bench = bench;
             tool.transform.SetParent(bench.ToolParent, false);
@@ -49,7 +77,7 @@ namespace ARChemLab
             tool.buttonColor = buttonSource.GetColor("_BaseColor");
             tool.button = Primitive(PrimitiveType.Cylinder, "Button", tool.transform, tool.buttonMaterial).transform;
             // Faceplate text on top of the box.
-            var face = tool.Text("SPARK", font, 0.06f, new Color(0.85f, 0.88f, 0.9f));
+            var face = tool.Text(style.Face, font, 0.06f, LabTheme.Cream);
             face.transform.SetParent(tool.transform, false);
             face.transform.localPosition = new Vector3(0.008f, BodySize.y + 0.0005f, -0.009f);
             face.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -69,14 +97,15 @@ namespace ARChemLab
 
             tool.wires = new[] { tool.Wire(wireSource, new Color(0.9f, 0.2f, 0.17f)), tool.Wire(wireSource, new Color(0.25f, 0.5f, 0.95f)) };
 
-            tool.hint = tool.Text("Press to spark\n<size=140%>▼</size>", font, 0.09f, new Color(1f, 0.6f, 0.32f));
+            tool.hint = tool.Text((string.IsNullOrEmpty(condition.toolHint) ? "Press" : condition.toolHint) + "\n<size=140%>\u25BC</size>",
+                font, 0.09f, LabTheme.Orange);
             tool.hint.transform.SetParent(tool.transform, false);
             tool.hint.gameObject.SetActive(false);
 
             // Each label sits off to its own side (bench-local offsets) so none overlap.
-            tool.AddCallout("Spark generator", font, () => tool.transform.position + tool.bench.transform.up * BodySize.y, new Vector3(0.03f, 0.045f, -0.01f));
+            tool.AddCallout(style.BodyCallout, font, () => tool.transform.position + tool.bench.transform.up * BodySize.y, new Vector3(0.03f, 0.045f, -0.01f));
             tool.AddCallout("Wires carry the current", font, () => tool.WireMidpoint(), new Vector3(-0.045f, 0.035f, -0.03f));
-            tool.AddCallout("Electrodes: the spark jumps the gap", font, () => tool.bench.transform.TransformPoint(LabBench.SparkGap), new Vector3(-0.09f, 0.03f, 0f));
+            tool.AddCallout(style.ElectrodeCallout, font, () => tool.bench.ElectrodeAnchor, new Vector3(-0.09f, 0.03f, 0f));
             tool.Animate(0f);
             return tool;
         }
@@ -110,7 +139,14 @@ namespace ARChemLab
             press = 1f;
             ready = false;
             calloutTimer = 0f;
+            switchedOn = style.Latching;
             LabAudio.Play(LabSound.Click);
+        }
+
+        public override void Reject()
+        {
+            reject = 1f;
+            switchedOn = false;
         }
 
         private void Update() => Animate(Time.unscaledDeltaTime);
@@ -118,17 +154,24 @@ namespace ARChemLab
         private void Animate(float dt)
         {
             transform.localPosition = dt <= 0f ? target : Vector3.Lerp(transform.localPosition, target, 1f - Mathf.Exp(-18f * dt));
-            var rotation = IsDocked ? dockRotation : Quaternion.identity;
+            // A "no" shake when the wrong condition is tried.
+            reject = Mathf.MoveTowards(reject, 0f, dt * 1.4f);
+            var rotation = (IsDocked ? dockRotation : Quaternion.identity) * Quaternion.Euler(0f, Mathf.Sin(reject * 40f) * 14f * reject, 0f);
             transform.localRotation = dt <= 0f ? rotation : Quaternion.Slerp(transform.localRotation, rotation, 1f - Mathf.Exp(-12f * dt));
             // Annotations first, then the call to act: the press prompt waits until the callouts have faded.
             bool prompting = ready && calloutTimer <= 0f;
-            press = Mathf.MoveTowards(press, 0f, dt * 4f);
+            // A latching switch stays pressed while the current flows.
+            press = switchedOn ? 1f : Mathf.MoveTowards(press, 0f, dt * 4f);
             float pulse = prompting ? 0.5f + 0.5f * Mathf.Sin(Time.time * 6f) : 0f;
             float width = 0.014f * (1f + 0.15f * pulse);
             button.localScale = new Vector3(width, 0.002f, width);
             button.localPosition = new Vector3(-0.006f, BodySize.y + 0.002f - 0.0022f * press, 0.004f);
             var dim = Color.Lerp(buttonColor, new Color(0.3f, 0.3f, 0.32f), 0.55f);
-            buttonMaterial.SetColor("_BaseColor", prompting ? Color.Lerp(buttonColor, new Color(1f, 0.6f, 0.5f), pulse) : press > 0f || ready ? buttonColor : dim);
+            var lit = switchedOn ? style.OnColor : prompting ? Color.Lerp(buttonColor, new Color(1f, 0.6f, 0.5f), pulse)
+                : press > 0f || ready ? buttonColor : dim;
+            if (reject > 0f)
+                lit = Color.Lerp(lit, new Color(1f, 0.1f, 0.08f), Mathf.Abs(Mathf.Sin(reject * 18f)));
+            buttonMaterial.SetColor("_BaseColor", lit);
             hint.gameObject.SetActive(prompting);
 
             wireGrow = IsDocked ? Mathf.MoveTowards(wireGrow, 1f, dt * 2f) : 0f;
@@ -189,7 +232,7 @@ namespace ARChemLab
 
         private void AddCallout(string text, TMP_FontAsset font, System.Func<Vector3> anchor, Vector3 offset)
         {
-            var label = Text(text, font, 0.075f, new Color(0.85f, 0.92f, 0.95f));
+            var label = Text(text, font, 0.075f, LabTheme.Cream);
             label.transform.SetParent(transform, false);
             label.gameObject.SetActive(false);
             var leader = new GameObject("Leader", typeof(LineRenderer)).GetComponent<LineRenderer>();
@@ -232,7 +275,7 @@ namespace ARChemLab
             label.alignment = TextAlignmentOptions.Center;
             label.color = color;
             label.outlineWidth = 0.2f;
-            label.outlineColor = new Color32(10, 20, 26, 255);
+            label.outlineColor = new Color32(43, 31, 24, 255);
             label.rectTransform.sizeDelta = new Vector2(0.16f, 0.03f);
             label.text = value;
             return label;

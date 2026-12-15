@@ -16,34 +16,59 @@ namespace ARChemLab
 
         public ExperimentDefinition Current { get; private set; }
 
+        // Raised when the chooser opens or closes (the app's pages follow it).
+        public event System.Action<bool> ChooserShown;
+        public TMP_Text ChooserNote => chooserNote;
+
+        // The chooser page is built at run time and handed over before Awake.
+        public void UseChooser(GameObject page, TMP_Text note)
+        {
+            chooser = page;
+            chooserNote = note;
+        }
+
         private void Awake()
         {
-            chooser.SetActive(true);
+            if (chooser != null) chooser.SetActive(true);
             scanner.Paused = true;
         }
 
         public void Choose(ExperimentDefinition experiment)
         {
-            if (!experiment.playable)
+            if (atoms.Blocked)
             {
-                chooserNote.text = $"Experiment {experiment.number}, {experiment.title}, is coming soon. Start with Experiment 01.";
+                chooserNote.text = atoms.WatchNote;
                 return;
             }
+            if (!experiment.playable)
+            {
+                chooserNote.text = $"Experiment {experiment.number}, {experiment.title}, is coming soon. Try one of the others.";
+                return;
+            }
+            atoms.Do(new LabAction("Choose", experiment.name), () => { Open(experiment); return ""; }, true);
+        }
+
+        private void Open(ExperimentDefinition experiment)
+        {
             Current = experiment;
-            eyebrow.text = $"EXPERIMENT {experiment.number}   /   {experiment.title.ToUpperInvariant()}";
+            eyebrow.text = experiment.title;
             equationView.Set(experiment);
             atoms.SetExperiment(experiment);
-            chooser.SetActive(false);
+            if (chooser != null) chooser.SetActive(false);
             scanner.Paused = false;
+            ChooserShown?.Invoke(false);
         }
 
         // Back to the list; the bench stays where it was locked, cleared for the next experiment.
-        public void BackToChooser()
+        public void BackToChooser() => atoms.Do(new LabAction("Back"), () => { ShowChooser(); return ""; }, true);
+
+        private void ShowChooser()
         {
             atoms.ResetLab();
-            chooserNote.text = "Tap Experiment 01 to begin.";
-            chooser.SetActive(true);
+            if (chooserNote != null) chooserNote.text = "";
+            if (chooser != null) chooser.SetActive(true);
             scanner.Paused = true;
+            ChooserShown?.Invoke(true);
         }
     }
 }

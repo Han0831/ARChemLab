@@ -40,7 +40,7 @@ namespace ARChemLab
         public void Show(Pose pose, Vector3 cameraPosition, bool locked, bool instant)
         {
             targetOpenness = locked ? 0f : 1f;
-            targetColor = locked ? new Color(0.51f, 0.92f, 0.77f) : Color.white;
+            targetColor = locked ? LabTheme.Butter : Color.white;
             if (instant || !gameObject.activeSelf)
             {
                 openness = targetOpenness;
@@ -56,7 +56,7 @@ namespace ARChemLab
         public void ShowFixed(Pose pose)
         {
             targetOpenness = 0f;
-            targetColor = new Color(0.51f, 0.92f, 0.77f);
+            targetColor = LabTheme.Butter;
             transform.SetPositionAndRotation(pose.position, pose.rotation);
             gameObject.SetActive(true);
         }

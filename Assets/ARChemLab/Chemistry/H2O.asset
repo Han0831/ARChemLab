@@ -16,6 +16,9 @@ MonoBehaviour:
   moleculeName: Water
   fact: 'A water molecule: one O atom bonded to two H atoms, bent like a V.'
   isGas: 0
+  state: 1
+  molarMass: 18.02
+  accent: {r: 0.45, g: 0.72, b: 1, a: 1}
   atoms:
   - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
   - {fileID: 11400000, guid: f8d2fc1266021418387ce62efa0b7e23, type: 2}

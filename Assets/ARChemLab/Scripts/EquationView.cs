@@ -14,7 +14,7 @@ namespace ARChemLab
         [SerializeField] private string left;
         [SerializeField] private string condition;
         [SerializeField] private string right;
-        [SerializeField] private Color conditionColor = new Color(1f, 0.6f, 0.32f);
+        [SerializeField] private Color conditionColor = new Color(0.851f, 0.376f, 0.227f);
 
         private TMP_Text label;
         private RectTransform arrow;
@@ -40,12 +40,33 @@ namespace ARChemLab
             Apply();
         }
 
+        // Flashes the condition above the arrow red a few times: look, this is the condition it needs.
+        public void FlashCondition()
+        {
+            if (label == null)
+                Build();
+            StopAllCoroutines();
+            StartCoroutine(Flash());
+        }
+
+        private System.Collections.IEnumerator Flash()
+        {
+            var resting = conditionLabel.color;
+            for (int i = 0; i < 3; i++)
+            {
+                conditionLabel.color = LabTheme.Red;
+                yield return new WaitForSecondsRealtime(0.25f);
+                conditionLabel.color = resting;
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+        }
+
         // Lights the condition above the arrow once its tool is connected: the condition is met.
         public void SetConditionMet(bool met)
         {
             if (label == null)
                 Build();
-            conditionLabel.color = met ? new Color(0.51f, 0.92f, 0.77f) : conditionColor;
+            conditionLabel.color = met ? LabTheme.Good : conditionColor;
             conditionLabel.text = string.IsNullOrEmpty(condition) ? "" : condition.ToLowerInvariant();
         }
 

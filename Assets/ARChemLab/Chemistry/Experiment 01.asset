@@ -22,6 +22,24 @@ MonoBehaviour:
     into droplets on the cooler glass.'
   condenses: 1
   requiredCondition: {fileID: 11400000, guid: 132383aee2b734e93900752bd5b34cf8, type: 2}
+  vessel: 0
+  supply: 0
+  supplyName: 
+  solidPiece: {fileID: 0}
+  solidName: 
+  indicator: {fileID: 0}
+  dropwise: {fileID: 0}
+  idleNote: 
+  readyNote: 'Safety: hydrogen mixed with oxygen explodes when lit, so in a real
+    lab always test hydrogen''s purity first. Now press the button on the spark generator.'
+  takeaway: 
+  blurb: Combine hydrogen and oxygen atoms into molecules, then bring in a spark
+    to make water.
+  parSeconds: 120
+  wrongConditions:
+  - condition: {fileID: 11400000, guid: 3b9ac969f8a3341609ab447859e538c2, type: 2}
+    explanation: 'The low-voltage supply makes no spark across the gas, so nothing
+      starts the reaction: H<sub>2</sub> and O<sub>2</sub> stay unreacted.'
   observations:
   - text: Loud pop
     moment: 0

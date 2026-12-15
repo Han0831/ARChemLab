@@ -17,4 +17,6 @@ MonoBehaviour:
   toolName: Lamp
   tool: 4
   note: 
+  actionPrompt: 
+  toolHint: 
   available: 0

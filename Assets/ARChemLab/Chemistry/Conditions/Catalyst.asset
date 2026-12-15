@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ConditionDefinition
   displayName: Catalyst
   arrowLabel: catalyst
-  toolName: Catalyst dropper
+  toolName: Catalyst beaker
   tool: 3
-  note: 
-  available: 0
+  note: 'A catalyst speeds a reaction up and is not used up. Here: potassium iodide
+    solution, KI.'
+  actionPrompt: Pour in the catalyst
+  toolHint: Tap to pour
+  available: 1

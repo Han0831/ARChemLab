@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31e522db621d1480b950d99cb861c575, type: 3}
+  m_Name: FeSO4
+  m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.MoleculeDefinition
+  formula: FeSO<sub>4</sub>
+  moleculeName: Iron(II) sulfate solution
+  fact: 'Iron(II) sulfate dissolved in water: a pale green solution of Fe<sup>2+</sup>
+    ions.'
+  isGas: 0
+  state: 1
+  molarMass: 151.9
+  accent: {r: 0.6, g: 0.88, b: 0.66, a: 1}
+  atoms:
+  - {fileID: 11400000, guid: 519e59db0633b4f9c8eb7d5422a5de9d, type: 2}
+  - {fileID: 11400000, guid: 815490198633e422083522735c9d7eef, type: 2}
+  - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
+  - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
+  - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
+  - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
+  positions:
+  - {x: 0, y: 0, z: 0}
+  - {x: 0.02, y: 0, z: 0}
+  - {x: 0.04, y: 0, z: 0}
+  - {x: 0.06, y: 0, z: 0}
+  - {x: 0.08, y: 0, z: 0}
+  - {x: 0.099999994, y: 0, z: 0}
+  bonds: []

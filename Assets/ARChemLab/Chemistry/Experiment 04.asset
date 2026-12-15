@@ -13,14 +13,43 @@ MonoBehaviour:
   m_Name: Experiment 04
   m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ExperimentDefinition
   number: 04
-  title: Burning methane
-  equation: "CH<sub>4</sub> + 2O<sub>2</sub>  \u2192  CO<sub>2</sub> + 2H<sub>2</sub>O"
-  tags: "Combustion  \xB7  Ignite"
-  condition: Ignite
-  playable: 0
+  title: Neutralisation
+  equation: "NaOH + HCl  \u2192  NaCl + H<sub>2</sub>O"
+  tags: "Acid + base  \xB7  Indicator"
+  condition: 
+  playable: 1
   observation: 
   condenses: 0
-  requiredCondition: {fileID: 11400000, guid: 132383aee2b734e93900752bd5b34cf8, type: 2}
-  observations: []
-  reactants: []
-  products: []
+  requiredCondition: {fileID: 0}
+  vessel: 3
+  supply: 1
+  supplyName: sodium hydroxide solution
+  solidPiece: {fileID: 0}
+  solidName: 
+  indicator: {fileID: 11400000, guid: 4f82009db20894737bab8883ce8ab081, type: 2}
+  dropwise: {fileID: 11400000, guid: 82b762cb2f41846b2879da0b99b14a0a, type: 2}
+  idleNote: 
+  readyNote: 
+  takeaway: "Acid + base \u2192 salt + water: H<sup>+</sup> and OH<sup>\u2212</sup>
+    join to make water."
+  blurb: Add acid drop by drop to a base with indicator, and stop the moment the
+    pink is gone.
+  parSeconds: 180
+  wrongConditions: []
+  observations:
+  - text: Pink with indicator
+    moment: 6
+  - text: Pink fades
+    moment: 4
+  - text: Colourless at pH 7
+    moment: 7
+  reactants:
+  - molecule: {fileID: 11400000, guid: 8e8fe8e52b36a4a05b65e9abe2c8ba2e, type: 2}
+    count: 1
+  - molecule: {fileID: 11400000, guid: 82b762cb2f41846b2879da0b99b14a0a, type: 2}
+    count: 1
+  products:
+  - molecule: {fileID: 11400000, guid: 80321c8ea12724bc2a24dfc39069eb4e, type: 2}
+    count: 1
+  - molecule: {fileID: 11400000, guid: 6ac3a284613584f20b819be76e8d7b03, type: 2}
+    count: 1

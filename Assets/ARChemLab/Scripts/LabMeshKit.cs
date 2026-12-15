@@ -57,7 +57,9 @@ namespace ARChemLab
         {
             var primitive = GameObject.CreatePrimitive(type);
             var mesh = primitive.GetComponent<MeshFilter>().sharedMesh;
-            Object.Destroy(primitive);
+            // Destroy does nothing outside Play Mode, which would leave a 1 m primitive in the scene.
+            if (Application.isPlaying) Object.Destroy(primitive);
+            else Object.DestroyImmediate(primitive);
             return mesh;
         }
 

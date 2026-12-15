@@ -16,6 +16,9 @@ MonoBehaviour:
   moleculeName: Oxygen gas
   fact: 'Oxygen gas is made of O<sub>2</sub> molecules: two O atoms joined together.'
   isGas: 1
+  state: 0
+  molarMass: 32.00
+  accent: {r: 1, g: 0.6, b: 0.48, a: 1}
   atoms:
   - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
   - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}

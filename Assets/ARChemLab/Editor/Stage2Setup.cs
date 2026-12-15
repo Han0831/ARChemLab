@@ -130,15 +130,12 @@ namespace ARChemLab.Editor
             var h = Element("Hydrogen", "H", 1, "1.008", "The lightest element. Two hydrogen atoms form H<sub>2</sub> gas.", Mint);
             var o = Element("Oxygen", "O", 8, "15.999", "An element essential for respiration. Two oxygen atoms form O<sub>2</sub> gas.", Coral);
             var settings = new SerializedObject(selection);
-            Set(settings, "hydrogen", h); Set(settings, "oxygen", o);
-            Set(settings, "hydrogenOutline", hOutline); Set(settings, "oxygenOutline", oOutline);
             Set(settings, "symbolDisc", disc); Set(settings, "symbol", symbol);
             Set(settings, "elementName", name); Set(settings, "facts", facts);
             Set(settings, "description", description); Set(settings, "addLabel", addLabel);
             Set(settings, "feedback", feedback); Set(settings, "addBackground", add);
             settings.ApplyModifiedPropertiesWithoutUndo();
-            UnityEventTools.AddPersistentListener(hButton.onClick, selection.SelectHydrogen);
-            UnityEventTools.AddPersistentListener(oButton.onClick, selection.SelectOxygen);
+            // Element cards are now generated from the chemicals library (Stage 9); these first two are replaced there.
             UnityEventTools.AddPersistentListener(addButton.onClick, selection.RequestAtom);
             var scanner = canvas.AddComponent<LabSurfaceScanner>();
             settings = new SerializedObject(scanner);

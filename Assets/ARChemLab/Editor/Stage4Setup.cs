@@ -55,11 +55,14 @@ namespace ARChemLab.Editor
                     "Combination  ·  Ignite", "Ignite", true,
                     new[] { Amount(h2, 2), Amount(o2, 1) }, new[] { Amount(water, 2) }),
                 Experiment("02", "Splitting water", "2H<sub>2</sub>O" + arrow + "2H<sub>2</sub> + O<sub>2</sub>",
-                    "Decomposition  ·  Electricity", "Switch on", false),
-                Experiment("03", "Burning carbon", "C + O<sub>2</sub>" + arrow + "CO<sub>2</sub>",
-                    "Combination  ·  Ignite", "Ignite", false),
-                Experiment("04", "Burning methane", "CH<sub>4</sub> + 2O<sub>2</sub>" + arrow + "CO<sub>2</sub> + 2H<sub>2</sub>O",
-                    "Combustion  ·  Ignite", "Ignite", false),
+                    "Decomposition  ·  Electricity", "Electricity", true,
+                    new[] { Amount(water, 2) }, new[] { Amount(h2, 2), Amount(o2, 1) }),
+                // Stage 12 fills in its reactants, balance and observations.
+                Experiment("03", "Iron and copper sulfate", "Fe + CuSO<sub>4</sub>" + arrow + "FeSO<sub>4</sub> + Cu",
+                    "Displacement  ·  Mass conserved", "", true),
+                // Stage 13 fills in its reactants, flask and observations.
+                Experiment("04", "Neutralisation", "NaOH + HCl" + arrow + "NaCl + H<sub>2</sub>O",
+                    "Acid + base  ·  Indicator", "", true),
             };
 
             var atoms = UnityEngine.Object.FindFirstObjectByType<LabAtoms>(FindObjectsInactive.Include)
@@ -78,7 +81,16 @@ namespace ARChemLab.Editor
             Debug.Log("[AR ChemLab] Experiments, molecules and the experiment chooser added.");
         }
 
-        // Full-screen list shown before scanning. Experiment 01 is playable; the rest are previews.
+        // Rebuilds the chooser cards from the experiment assets as they are now.
+        public static void RebuildChooser()
+        {
+            var experiments = new ExperimentDefinition[4];
+            for (int i = 0; i < experiments.Length; i++)
+                experiments[i] = Load<ExperimentDefinition>($"{ChemistryFolder}/Experiment {i + 1:00}.asset");
+            BuildChooser(experiments, UnityEngine.Object.FindFirstObjectByType<LabAtoms>(FindObjectsInactive.Include));
+        }
+
+        // Full-screen list shown before scanning. Playable experiments get a START button; the rest are previews.
         private static void BuildChooser(ExperimentDefinition[] experiments, LabAtoms atoms)
         {
             Stage2Setup.LoadStyle();
@@ -109,7 +121,7 @@ namespace ARChemLab.Editor
                 UnityEventTools.AddObjectPersistentListener<ExperimentDefinition>(button.onClick, flow.Choose, experiment);
                 y += 250;
             }
-            var note = Stage2Setup.Label(page.transform, "Note", "Tap Experiment 01 to begin.", 56, y + 10, 968, 80, 25, muted);
+            var note = Stage2Setup.Label(page.transform, "Note", "Pick an experiment to begin.", 56, y + 10, 968, 80, 25, muted);
             note.alignment = TextAlignmentOptions.Center;
 
             var brief = safe.Find("Experiment brief");
@@ -117,7 +129,6 @@ namespace ARChemLab.Editor
             settings.FindProperty("chooser").objectReferenceValue = page.gameObject;
             settings.FindProperty("chooserNote").objectReferenceValue = note;
             settings.FindProperty("eyebrow").objectReferenceValue = brief.Find("Eyebrow").GetComponent<TMP_Text>();
-            settings.FindProperty("equation").objectReferenceValue = brief.Find("Equation").GetComponent<TMP_Text>();
             settings.FindProperty("scanner").objectReferenceValue = canvas.GetComponent<LabSurfaceScanner>();
             settings.FindProperty("atoms").objectReferenceValue = atoms;
             settings.ApplyModifiedPropertiesWithoutUndo();
@@ -189,8 +200,9 @@ namespace ARChemLab.Editor
             var experiment = LoadOrCreate<ExperimentDefinition>(ChemistryFolder + "/Experiment " + number + ".asset");
             experiment.number = number; experiment.title = title; experiment.equation = equation;
             experiment.tags = tags; experiment.condition = condition; experiment.playable = playable;
-            experiment.reactants = reactants ?? Array.Empty<MoleculeAmount>();
-            experiment.products = products ?? Array.Empty<MoleculeAmount>();
+            // Experiments set up by a later stage keep the reactants that stage gave them.
+            if (reactants != null || experiment.reactants == null) experiment.reactants = reactants ?? Array.Empty<MoleculeAmount>();
+            if (products != null || experiment.products == null) experiment.products = products ?? Array.Empty<MoleculeAmount>();
             EditorUtility.SetDirty(experiment);
             return experiment;
         }

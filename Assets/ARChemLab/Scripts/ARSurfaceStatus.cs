@@ -32,9 +32,9 @@ namespace ARChemLab
 
             string instruction;
             if (ARSession.state == ARSessionState.Unsupported)
-                instruction = "AR is unavailable. Use a supported iPhone with ARKit enabled.";
+                instruction = "AR is unavailable. Use a supported iPhone or iPad with ARKit enabled.";
             else if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
-                instruction = "Allow camera access in iPhone Settings to use AR.";
+                instruction = "Allow camera access in Settings to use AR.";
             else if (ARSession.state != ARSessionState.SessionTracking)
                 instruction = "Move the phone slowly in a well-lit area. Tracking: " + ARSession.notTrackingReason;
             else if (trackedPlanes == 0)

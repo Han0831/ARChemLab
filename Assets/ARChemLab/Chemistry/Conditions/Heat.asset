@@ -17,4 +17,6 @@ MonoBehaviour:
   toolName: Alcohol lamp
   tool: 1
   note: 
+  actionPrompt: 
+  toolHint: 
   available: 0

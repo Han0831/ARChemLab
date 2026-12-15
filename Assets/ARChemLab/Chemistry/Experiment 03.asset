@@ -13,14 +13,42 @@ MonoBehaviour:
   m_Name: Experiment 03
   m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ExperimentDefinition
   number: 03
-  title: Burning carbon
-  equation: "C + O<sub>2</sub>  \u2192  CO<sub>2</sub>"
-  tags: "Combination  \xB7  Ignite"
-  condition: Ignite
-  playable: 0
+  title: Iron and copper sulfate
+  equation: "Fe + CuSO<sub>4</sub>  \u2192  FeSO<sub>4</sub> + Cu"
+  tags: "Displacement  \xB7  Mass conserved"
+  condition: 
+  playable: 1
   observation: 
   condenses: 0
-  requiredCondition: {fileID: 11400000, guid: 132383aee2b734e93900752bd5b34cf8, type: 2}
-  observations: []
-  reactants: []
-  products: []
+  requiredCondition: {fileID: 0}
+  vessel: 2
+  supply: 1
+  supplyName: copper sulfate solution
+  solidPiece: {fileID: 11400000, guid: 519e59db0633b4f9c8eb7d5422a5de9d, type: 2}
+  solidName: iron nail
+  indicator: {fileID: 0}
+  dropwise: {fileID: 0}
+  idleNote: 
+  readyNote: 
+  takeaway: Iron is more reactive than copper, so it takes copper's place in the
+    solution.
+  blurb: Weigh an iron nail in blue copper sulfate solution before and after it reacts.
+  parSeconds: 150
+  wrongConditions: []
+  observations:
+  - text: Copper on the nail
+    moment: 1
+  - text: "Blue \u2192 pale green"
+    moment: 4
+  - text: Mass unchanged
+    moment: 5
+  reactants:
+  - molecule: {fileID: 11400000, guid: 0f0b16839da9c4882bcf41f6d5697f89, type: 2}
+    count: 1
+  - molecule: {fileID: 11400000, guid: 72a4c6f4429024e6f84bfa82143a2c9b, type: 2}
+    count: 1
+  products:
+  - molecule: {fileID: 11400000, guid: d3e788c42a0604981a839bd78afcb956, type: 2}
+    count: 1
+  - molecule: {fileID: 11400000, guid: b7ca40663095d4cb59ab55ba099c87c4, type: 2}
+    count: 1

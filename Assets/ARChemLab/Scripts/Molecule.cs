@@ -29,6 +29,8 @@ namespace ARChemLab
         private const float FlightSeconds = 0.75f;
         private const float FlightArc = 0.14f; // clears the bell jar's dome
         private Vector3? labelOffset;
+        private float jarScale = 0.85f;
+        private bool hideLabel;
 
         public MoleculeDefinition Definition { get; private set; }
         public IReadOnlyList<Atom> Atoms { get; private set; }
@@ -89,9 +91,9 @@ namespace ARChemLab
             molecule.label.fontSize = 0.13f;
             molecule.label.fontStyle = FontStyles.Bold;
             molecule.label.alignment = TextAlignmentOptions.Center;
-            molecule.label.color = new Color(0.51f, 0.92f, 0.77f);
+            molecule.label.color = LabTheme.Butter;
             molecule.label.outlineWidth = 0.2f;
-            molecule.label.outlineColor = new Color32(10, 20, 26, 255);
+            molecule.label.outlineColor = new Color32(43, 31, 24, 255);
             molecule.label.rectTransform.sizeDelta = new Vector2(0.08f, 0.02f);
             molecule.label.text = definition.formula;
             molecule.Animate();
@@ -122,9 +124,11 @@ namespace ARChemLab
 
         // A product formed inside the jar: placed directly, with its formula shown beside the jar
         // (bench-local offset from the molecule) so labels never collide with the glass or each other.
-        public void PlaceInJar(Vector3 slot, float height, float yawDegrees, Vector3 sideLabelOffset)
+        public void PlaceInJar(Vector3 slot, float height, float yawDegrees, Vector3 sideLabelOffset, float scale = 0.85f, bool showLabel = true)
         {
             InJar = true;
+            hideLabel = !showLabel;
+            jarScale = scale;
             RestPosition = slot;
             flightStart = slot;
             startRotation = jarRotation = Quaternion.Euler(0, yawDegrees, 0);
@@ -157,8 +161,8 @@ namespace ARChemLab
             if (Shaking)
                 drift += Random.insideUnitSphere * 0.0025f;
             model.localPosition = Vector3.up * (hover + bob + 0.012f * lift) + drift;
-            float jarScale = InJar ? Mathf.Lerp(1f, 0.85f, flight) : 1f;
-            model.localScale = Vector3.one * jarScale * (1f + 0.25f * Mathf.Sin(g * Mathf.PI) * (1f - g) + 0.1f * lift);
+            float scaleNow = InJar ? Mathf.Lerp(1f, jarScale, flight) : 1f;
+            model.localScale = Vector3.one * scaleNow * (1f + 0.25f * Mathf.Sin(g * Mathf.PI) * (1f - g) + 0.1f * lift);
             for (int i = 0; i < sticks.Count; i++)
                 sticks[i].localScale = new Vector3(StickRadius * 2f, stickLengths[i] * 0.5f * g, StickRadius * 2f);
             float extent = Footprint;
@@ -173,7 +177,7 @@ namespace ARChemLab
             // Inside the jar the formula labels would collide; the jar's own counter names them instead.
             if (labelOffset.HasValue)
             {
-                label.alpha = Mathf.Clamp01(grow);
+                label.alpha = hideLabel ? 0f : Mathf.Clamp01(grow);
                 label.transform.position = model.position + transform.parent.TransformVector(labelOffset.Value);
             }
             else

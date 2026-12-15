@@ -16,5 +16,7 @@ MonoBehaviour:
   arrowLabel: electricity
   toolName: Power supply
   tool: 2
-  note: 
-  available: 0
+  note: A direct current through the water gives the energy to split its molecules.
+  actionPrompt: Switch on the power supply
+  toolHint: Switch on
+  available: 1

@@ -17,6 +17,9 @@ MonoBehaviour:
   fact: 'Hydrogen gas is made of H<sub>2</sub> molecules: two H atoms joined by a
     bond.'
   isGas: 1
+  state: 0
+  molarMass: 2.016
+  accent: {r: 0.51, g: 0.92, b: 0.77, a: 1}
   atoms:
   - {fileID: 11400000, guid: f8d2fc1266021418387ce62efa0b7e23, type: 2}
   - {fileID: 11400000, guid: f8d2fc1266021418387ce62efa0b7e23, type: 2}

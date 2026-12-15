@@ -112,3 +112,10 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Demo recordings and voice-over material
+/Demo/
+
+# macOS Finder files and Unity crash-recovery scenes
+.DS_Store
+/[Aa]ssets/_Recovery*

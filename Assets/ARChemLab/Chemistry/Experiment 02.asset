@@ -17,10 +17,42 @@ MonoBehaviour:
   equation: "2H<sub>2</sub>O  \u2192  2H<sub>2</sub> + O<sub>2</sub>"
   tags: "Decomposition  \xB7  Electricity"
   condition: Electricity
-  playable: 0
-  observation: 
+  playable: 1
+  observation: 'Hydrogen gathers at the negative electrode and oxygen at the positive:
+    twice the volume of hydrogen.'
   condenses: 0
   requiredCondition: {fileID: 11400000, guid: 3b9ac969f8a3341609ab447859e538c2, type: 2}
-  observations: []
-  reactants: []
-  products: []
+  vessel: 1
+  supply: 1
+  supplyName: water
+  solidPiece: {fileID: 0}
+  solidName: 
+  indicator: {fileID: 0}
+  dropwise: {fileID: 0}
+  idleNote: 'Water fills the cell, yet nothing happens: water does not split apart
+    by itself. A reaction needs its condition. Here: electricity.'
+  readyNote: Pure water barely conducts, so a little sodium sulfate is dissolved
+    in it to carry the current, from a safe low-voltage DC supply. Now switch on
+    the power supply.
+  takeaway: 'Hydrogen at the negative electrode, oxygen at the positive, and twice
+    as much hydrogen: 2H<sub>2</sub> for every O<sub>2</sub>.'
+  blurb: 'Pour water into the cell and switch on the current: it splits into hydrogen
+    and oxygen.'
+  parSeconds: 120
+  wrongConditions:
+  - condition: {fileID: 11400000, guid: 132383aee2b734e93900752bd5b34cf8, type: 2}
+    explanation: 'A brief spark cannot split water: electrolysis needs a steady direct
+      current flowing through the water.'
+  observations:
+  - text: Bubbles at both electrodes
+    moment: 0
+  - text: "Gas at \u2212 is twice the gas at +"
+    moment: 3
+  reactants:
+  - molecule: {fileID: 11400000, guid: 6ac3a284613584f20b819be76e8d7b03, type: 2}
+    count: 2
+  products:
+  - molecule: {fileID: 11400000, guid: 5b0ede90ba93141b891e47aff30d9ed1, type: 2}
+    count: 2
+  - molecule: {fileID: 11400000, guid: 4221635b801d84e149fac6485634683f, type: 2}
+    count: 1

@@ -20,6 +20,8 @@ namespace ARChemLab
         [SerializeField] private TMP_FontAsset font;
 
         private ConditionToolObject carried;
+        private bool carriedByOther;
+        private Vector3 carriedAt;
         public ConditionToolObject ActiveTool { get; private set; }
         public event Action<ConditionToolObject> Connected;
 
@@ -29,6 +31,11 @@ namespace ARChemLab
         // A card was picked up in the tray. Returns false (with a reason shown) when it cannot be used now.
         public bool BeginCarry(ConditionDefinition condition)
         {
+            if (atoms.Blocked)
+            {
+                atoms.Say(atoms.WatchNote);
+                return false;
+            }
             if (!condition.available)
             {
                 atoms.Say($"{condition.displayName} ({condition.toolName}) is coming soon to the conditions library.");
@@ -37,6 +44,11 @@ namespace ARChemLab
             if (bench == null || !bench.IsReady)
             {
                 atoms.Say("Place the lab bench first, then bring in a condition tool.");
+                return false;
+            }
+            if (atoms.Experiment != null && atoms.Experiment.NeedsNoCondition)
+            {
+                atoms.Say("This reaction needs no condition: it runs by itself at room temperature.");
                 return false;
             }
             if (atoms.Phase != LabPhase.Building)
@@ -50,17 +62,59 @@ namespace ARChemLab
                 return false;
             }
             if (ActiveTool != null)
+                atoms.Do(new LabAction("Undock"), () => { Undock(); return ""; }, true);
+            carried = CreateTool(condition);
+            if (carried == null)
+                return false;
+            carried.gameObject.SetActive(false); // shown once the finger leaves the tray
+            return true;
+        }
+
+        // Takes the connected tool off the bench.
+        public void Undock()
+        {
+            if (ActiveTool != null)
             {
                 Destroy(ActiveTool.gameObject);
                 bench.ConnectTool(false);
                 bench.HideConditionTag();
             }
             ActiveTool = null;
-            carried = CreateTool(condition);
+        }
+
+        // A shared table: which tool is being carried here, and showing one that another learner carries.
+        public bool Carrying(out string condition, out Vector3 local)
+        {
+            bool shown = carried != null && !carriedByOther && carried.gameObject.activeSelf;
+            condition = shown ? carried.Condition.name : "";
+            local = shown ? carriedAt : default;
+            return shown;
+        }
+
+        public void ShowCarried(ConditionDefinition condition, Vector3 local)
+        {
+            if (carried != null && carried.Condition != condition) StopCarried();
             if (carried == null)
-                return false;
-            carried.gameObject.SetActive(false); // shown once the finger leaves the tray
-            return true;
+            {
+                carried = CreateTool(condition);
+                carriedByOther = true;
+            }
+            if (carried != null) carried.Carry(local);
+        }
+
+        public void StopCarried()
+        {
+            if (carried != null && carriedByOther) Destroy(carried.gameObject);
+            if (carriedByOther) carried = null;
+            carriedByOther = false;
+        }
+
+        public void DockRemotely(ConditionDefinition condition)
+        {
+            StopCarried();
+            Undock();
+            var tool = CreateTool(condition);
+            if (tool != null) Dock(tool);
         }
 
         // Finger moving: the tool hovers over the bench under it, hidden while the finger is still on the tray.
@@ -72,6 +126,7 @@ namespace ARChemLab
                 carried.gameObject.SetActive(false);
                 return;
             }
+            carriedAt = local;
             carried.Carry(local);
         }
 
@@ -82,14 +137,19 @@ namespace ARChemLab
             var tool = carried;
             carried = null;
             var local = Vector3.zero;
-            bool onBench = !ScreenInput.IsOverUI(screenPosition) && TryHitBench(screenPosition, out local);
+            bool onBench = !atoms.Blocked && !ScreenInput.IsOverUI(screenPosition) && TryHitBench(screenPosition, out local);
             if (!onBench || Vector3.Distance(Flat(local), Flat(LabBench.ToolDock)) > SnapDistance)
             {
                 Destroy(tool.gameObject);
                 if (onBench)
-                    atoms.Say($"The {tool.Condition.toolName} connects to the bell jar: drop it right next to the jar.");
+                    atoms.Say($"The {tool.Condition.toolName} connects to the reaction vessel: drop it right next to it.");
                 return;
             }
+            atoms.Do(new LabAction("Dock", tool.Condition.name), () => { Dock(tool); return ""; }, true);
+        }
+
+        private void Dock(ConditionToolObject tool)
+        {
             tool.Dock();
             ActiveTool = tool;
             // The tool brings its own parts into the jar: the spark generator's electrodes rise from the base.
@@ -99,10 +159,18 @@ namespace ARChemLab
             bool needed = experiment != null && experiment.requiredCondition == tool.Condition;
             if (headerEquation != null)
                 headerEquation.SetConditionMet(needed);
+            // No spoilers for a wrong choice: say what the tool does and let the learner try it.
             atoms.Say(needed
                 ? $"{tool.Condition.toolName} connected. {tool.Condition.note}"
-                : $"{tool.Condition.toolName} connected, but this reaction needs: {experiment?.condition.ToLowerInvariant()}.");
+                : $"{tool.Condition.toolName} connected. It provides: {tool.Condition.arrowLabel}. Press its button to try it.");
             Connected?.Invoke(tool);
+        }
+
+        // A wrong condition was tried: point the learner at the condition the equation asks for.
+        public void FlashRequiredCondition()
+        {
+            if (headerEquation != null)
+                headerEquation.FlashCondition();
         }
 
         public void ResetTools()
@@ -110,6 +178,7 @@ namespace ARChemLab
             if (carried != null) Destroy(carried.gameObject);
             if (ActiveTool != null) Destroy(ActiveTool.gameObject);
             carried = null;
+            carriedByOther = false;
             ActiveTool = null;
             if (bench != null)
             {
@@ -124,7 +193,11 @@ namespace ARChemLab
             switch (condition.tool)
             {
                 case ConditionTool.SparkGenerator:
-                    return SparkGeneratorTool.Create(condition, bench, toolBody, toolButton, wire, font);
+                    return BoxTool.Create(condition, bench, toolBody, toolButton, wire, font, BoxToolStyle.SparkGenerator);
+                case ConditionTool.PowerSupply:
+                    return BoxTool.Create(condition, bench, toolBody, toolButton, wire, font, BoxToolStyle.PowerSupply);
+                case ConditionTool.CatalystDropper:
+                    return CatalystTool.Create(condition, bench, bench.JarGlass, bench.Water, font);
                 default:
                     atoms.Say($"The {condition.toolName} is not built yet.");
                     return null;

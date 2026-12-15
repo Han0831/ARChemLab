@@ -19,5 +19,7 @@ namespace ARChemLab
         public abstract void SetReady(bool ready);
         // The learner operates the tool (presses the button, lights the lamp, ...).
         public abstract void Operate();
+        // Operated, but this is the wrong condition: the tool shakes, flashes red and switches itself off.
+        public abstract void Reject();
     }
 }

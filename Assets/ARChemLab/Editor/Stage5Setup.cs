@@ -81,7 +81,6 @@ namespace ARChemLab.Editor
             var settings = new SerializedObject(result);
             settings.FindProperty("panel").objectReferenceValue = panel.gameObject;
             settings.FindProperty("caption").objectReferenceValue = caption;
-            settings.FindProperty("equation").objectReferenceValue = equation;
             settings.FindProperty("table").objectReferenceValue = table;
             settings.FindProperty("conclusion").objectReferenceValue = conclusion;
             settings.FindProperty("atoms").objectReferenceValue = UnityEngine.Object.FindFirstObjectByType<LabAtoms>(FindObjectsInactive.Include);

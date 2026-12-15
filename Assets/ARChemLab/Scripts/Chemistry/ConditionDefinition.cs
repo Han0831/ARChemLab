@@ -17,6 +17,10 @@ namespace ARChemLab
         public ConditionTool tool;
         [Tooltip("Short teaching note shown when the tool is connected.")]
         [TextArea] public string note;
+        [Tooltip("Main button text once the reaction may start, e.g. Press the spark generator button")]
+        public string actionPrompt;
+        [Tooltip("Short hint floating over the tool, e.g. Press to spark")]
+        public string toolHint;
         [Tooltip("False while the tool is still being built: shown in the library as coming soon.")]
         public bool available;
     }

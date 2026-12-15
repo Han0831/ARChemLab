@@ -2,17 +2,17 @@ using UnityEngine;
 
 namespace ARChemLab
 {
-    public enum LabSound { Click, Crackle, Bang, Snap }
+    public enum LabSound { Click, Crackle, Bang, Snap, Error, Whoosh }
 
     // Lab sounds synthesised in code (no audio files): a button click, a crackling spark, the loud pop of
-    // hydrogen burning, and a soft snap when a tool connects. Mute is remembered between sessions.
+    // hydrogen burning, a soft snap when a tool connects, and the rushing whoosh of foam bursting out. Mute is remembered between sessions.
     public sealed class LabAudio : MonoBehaviour
     {
         private const string MuteKey = "archemlab.muted";
         private const int Rate = 44100;
         private static LabAudio instance;
         private AudioSource source;
-        private AudioClip click, crackle, bang, snap;
+        private AudioClip click, crackle, bang, snap, error, whoosh;
 
         public static bool Muted
         {
@@ -34,6 +34,8 @@ namespace ARChemLab
             crackle = Make("Crackle", 0.45f, CrackleSample);
             bang = Make("Bang", 0.9f, BangSample);
             snap = Make("Snap", 0.08f, SnapSample);
+            error = Make("Error", 0.36f, ErrorSample);
+            whoosh = Make("Whoosh", 2.4f, WhooshSample);
         }
 
         public static void Play(LabSound sound, float volume = 1f)
@@ -44,6 +46,8 @@ namespace ARChemLab
                 LabSound.Click => instance.click,
                 LabSound.Crackle => instance.crackle,
                 LabSound.Bang => instance.bang,
+                LabSound.Error => instance.error,
+                LabSound.Whoosh => instance.whoosh,
                 _ => instance.snap,
             };
             instance.source.PlayOneShot(clip, volume);
@@ -83,6 +87,27 @@ namespace ARChemLab
             float burst = Mathf.Exp(-t * 14f) * Noise(r);
             float thump = Mathf.Exp(-t * 9f) * Mathf.Sin(2f * Mathf.PI * (70f - 30f * t) * t);
             return 0.85f * burst + 0.9f * thump;
+        }
+
+        // "Not this one": two short, low buzzes.
+        private static float ErrorSample(float t, float d, System.Random r)
+        {
+            bool on = t < 0.13f || (t > 0.2f && t < 0.33f);
+            if (!on) return 0f;
+            float local = t < 0.13f ? t : t - 0.2f;
+            float envelope = Mathf.Clamp01(local / 0.01f) * Mathf.Clamp01((0.13f - local) / 0.02f);
+            return 0.35f * envelope * Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 140f * t));
+        }
+
+        // Foam rushing out: a fast swell of soft (low-passed) noise that fades, with fizzing pops on top.
+        private static float lowPass;
+        private static float WhooshSample(float t, float d, System.Random r)
+        {
+            if (t == 0f) lowPass = 0f;
+            float envelope = Mathf.Clamp01(t / 0.12f) * Mathf.Exp(-t * 1.6f);
+            lowPass += (Noise(r) - lowPass) * Mathf.Lerp(0.35f, 0.08f, t / d);
+            float fizz = r.NextDouble() < 0.02 * Mathf.Exp(-t) ? Noise(r) * 0.5f : 0f;
+            return envelope * (1.6f * lowPass + 0.06f * Noise(r)) + fizz * Mathf.Exp(-t * 0.8f);
         }
 
         // A soft mechanical snap when a tool locks into place.

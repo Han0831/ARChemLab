@@ -27,9 +27,12 @@ namespace ARChemLab.Editor
             Directory.CreateDirectory(ConditionFolder);
 
             var ignite = Condition("Ignite", "ignite", "Spark generator", ConditionTool.SparkGenerator, true,
-                "A spark gives the energy to start the reaction. Once started, it gives out lots of heat by itself.");
+                "A spark gives the energy to start the reaction. Once started, it gives out lots of heat by itself.",
+                "Press the spark generator button", "Press to spark");
             var heat = Condition("Heat", "heat", "Alcohol lamp", ConditionTool.AlcoholLamp, false, "");
-            var electricity = Condition("Electricity", "electricity", "Power supply", ConditionTool.PowerSupply, false, "");
+            var electricity = Condition("Electricity", "electricity", "Power supply", ConditionTool.PowerSupply, true,
+                "A direct current through the water gives the energy to split its molecules.",
+                "Switch on the power supply", "Switch on");
             var catalyst = Condition("Catalyst", "catalyst", "Catalyst dropper", ConditionTool.CatalystDropper, false, "");
             var light = Condition("Light", "light", "Lamp", ConditionTool.Lamp, false, "");
             var library = new[] { ignite, heat, electricity, catalyst, light };
@@ -110,7 +113,7 @@ namespace ARChemLab.Editor
                 var card = outline.gameObject.AddComponent<ConditionCard>();
                 Set(card, ("condition", condition), ("library", conditions), ("atoms", atoms));
             }
-            var hint = Stage2Setup.Label(page.transform, "Hint", "Drag a tool out of the tray and drop it next to the bell jar.",
+            var hint = Stage2Setup.Label(page.transform, "Hint", "Drag a tool out of the tray and drop it next to the reaction vessel.",
                 520, 380, 472, 120, 24, muted);
             hint.textWrappingMode = TextWrappingModes.Normal;
 
@@ -178,7 +181,8 @@ namespace ARChemLab.Editor
             equation.sizeDelta = new Vector2(760, equation.sizeDelta.y);
         }
 
-        private static ConditionDefinition Condition(string name, string arrow, string tool, ConditionTool kind, bool available, string note)
+        private static ConditionDefinition Condition(string name, string arrow, string tool, ConditionTool kind, bool available, string note,
+            string actionPrompt = "", string toolHint = "")
         {
             string path = ConditionFolder + "/" + name + ".asset";
             var condition = AssetDatabase.LoadAssetAtPath<ConditionDefinition>(path);
@@ -189,6 +193,7 @@ namespace ARChemLab.Editor
             }
             condition.displayName = name; condition.arrowLabel = arrow; condition.toolName = tool;
             condition.tool = kind; condition.available = available; condition.note = note;
+            condition.actionPrompt = actionPrompt; condition.toolHint = toolHint;
             EditorUtility.SetDirty(condition);
             return condition;
         }

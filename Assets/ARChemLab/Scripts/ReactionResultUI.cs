@@ -19,8 +19,20 @@ namespace ARChemLab
         [SerializeField] private ExperimentFlow flow;
 
         private void Awake() => panel.SetActive(false);
-        private void OnEnable() => atoms.Reacted += Show;
-        private void OnDisable() => atoms.Reacted -= Show;
+        private void OnEnable()
+        {
+            atoms.Reacted += Show;
+            atoms.Cleared += Hide;
+        }
+
+        private void OnDisable()
+        {
+            atoms.Reacted -= Show;
+            atoms.Cleared -= Hide;
+        }
+
+        // Also closes when another learner at a shared table starts over.
+        private void Hide() => panel.SetActive(false);
 
         private void Show()
         {
@@ -28,26 +40,38 @@ namespace ARChemLab
             caption.text = $"EXPERIMENT {experiment.number}   /   REACTION COMPLETE";
             equationView.Set(experiment);
             string condition = experiment.condition.ToLowerInvariant();
-            conditionTag.text = "CONDITION:  " + experiment.condition.ToUpperInvariant();
+            bool none = experiment.NeedsNoCondition;
+            conditionTag.text = none ? "NO CONDITION NEEDED" : "CONDITION:  " + experiment.condition.ToUpperInvariant();
             table.text = ChemistryRules.AtomTable(experiment);
             if (observed != null && observations != null)
-                observed.text = "<color=#82EBC4><b>OBSERVED</b></color>     " + observations.Summary;
-            conclusion.text = $"The condition matters: without it ({condition}), {ChemistryRules.Formula(experiment.reactants)} " +
-                "can stay mixed and never react. Count the atoms: the same kinds and numbers before and after. " +
-                "Atoms only change partners, so the equation is balanced.";
+                observed.text = "<color=#D9603A><b>OBSERVED</b></color>     " + observations.Summary;
+            conclusion.text = atoms.ResultNote + (none
+                ? "No condition needed: it runs at room temperature. The same atoms are there before and after, " +
+                  "only rearranged, so the total mass stays the same."
+                : $"Without the condition ({condition}) nothing happens. The same atoms, in the same numbers, " +
+                  "are there before and after: they only change partners, so the equation is balanced.") +
+                (string.IsNullOrEmpty(experiment.takeaway) ? "" : " " + experiment.takeaway);
             panel.SetActive(true);
         }
 
         public void TryAgain()
         {
+            if (Watching()) return;
             panel.SetActive(false);
             atoms.ResetLab();
         }
 
         public void BackToExperiments()
         {
+            if (Watching()) return;
             panel.SetActive(false);
             flow.BackToChooser();
+        }
+
+        private bool Watching()
+        {
+            if (atoms.Blocked) caption.text = atoms.WatchNote;
+            return atoms.Blocked;
         }
     }
 }

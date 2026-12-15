@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1adba27fac9e14c67bb1ebfd7cf98d9b, type: 3}
+  m_Name: Sodium
+  m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ElementDefinition
+  symbol: Na
+  elementName: Sodium
+  atomicNumber: 11
+  atomicMass: 22.990
+  description: A soft, very reactive metal. In salt and in sodium hydroxide it is
+    the ion Na<sup>+</sup>.
+  accent: {r: 0.72, g: 0.58, b: 1, a: 1}
+  atomMaterial: {fileID: 2100000, guid: 1cf93f257591f4c2e98e6bbd3f5647a7, type: 2}
+  atomRadius: 0.017

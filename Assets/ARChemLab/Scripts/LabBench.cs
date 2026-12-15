@@ -30,6 +30,7 @@ namespace ARChemLab
         [SerializeField] private TMP_FontAsset font;
         [SerializeField] private Material droplet;
         [SerializeField] private Material metal;
+        [SerializeField] private Material water;
 
         private Transform visual;
         private TMP_Text buildProgress;
@@ -65,6 +66,8 @@ namespace ARChemLab
         private float heat = -1f;
         private float jolt;
         private TMP_Text conditionTag;
+        private TMP_Text noReaction;
+        private float noReactionTimer;
         private Transform electrodes;
         private readonly List<(Material material, Color wired)> ports = new List<(Material, Color)>();
         private static readonly Color PortGrey = new Color(0.45f, 0.48f, 0.5f);
@@ -72,8 +75,50 @@ namespace ARChemLab
         private float connectDelay;
         private float electrodeRise;
         private const float ElectrodeRiseSeconds = 0.6f;
-        // Electrodes are fully up inside the jar, ready to spark.
+        // Electrodes are fully up inside the vessel.
         public bool ElectrodesReady => electrodeRise >= 1f;
+        public VesselKind Vessel { get; private set; }
+        public ElectrolysisCell Cell { get; private set; }
+        public MassBalance Balance { get; private set; }
+        public TitrationSet Titration { get; private set; }
+        public FoamSet Foam { get; private set; }
+        // For tools that bring their own glassware (the catalyst beaker).
+        public Material JarGlass => jarGlass;
+        public Material Water => water;
+        // The BUILD zone's pad, ring and labels: hidden when an experiment builds nothing from atoms.
+        private readonly List<GameObject> buildZone = new List<GameObject>();
+        // The base's two wiring terminals: only the bell jar and the cell take condition tools.
+        private readonly List<GameObject> terminals = new List<GameObject>();
+        private Transform ActiveElectrodes => Vessel == VesselKind.Cylinder ? null
+            : Vessel == VesselKind.ElectrolysisCell && Cell != null ? Cell.Electrodes : electrodes;
+        // Where the electrodes' working end is, for callouts: the spark gap, or between the electrolysis electrodes.
+        public Vector3 ElectrodeAnchor => Vessel == VesselKind.ElectrolysisCell
+            ? transform.TransformPoint(ReactionZoneCentre + Vector3.up * (JarBaseHeight + ElectrolysisCell.ElectrodeTop) + ElectrolysisCell.NegativeTube)
+            : transform.TransformPoint(SparkGap);
+
+        // Each experiment brings its own vessel: the bell jar for gas reactions, the cell for splitting water,
+        // the balance for weighing a reaction.
+        public void SetVessel(VesselKind kind)
+        {
+            Vessel = kind;
+            bool cell = kind == VesselKind.ElectrolysisCell && Cell != null;
+            bool balance = kind == VesselKind.Balance && Balance != null;
+            bool flask = kind == VesselKind.Flask && Titration != null;
+            bool cylinder = kind == VesselKind.Cylinder && Foam != null;
+            if (bellJar != null) bellJar.gameObject.SetActive(!cell && !balance && !flask && !cylinder);
+            if (Foam != null) Foam.gameObject.SetActive(cylinder);
+            if (Cell != null) Cell.gameObject.SetActive(cell);
+            if (Balance != null) Balance.gameObject.SetActive(balance);
+            if (Titration != null) Titration.gameObject.SetActive(flask);
+            // Nothing is built from atoms in these experiments.
+            foreach (var part in buildZone)
+                part.SetActive(!balance && !flask && !cylinder);
+            foreach (var terminal in terminals)
+                terminal.SetActive(!balance && !flask && !cylinder);
+            electrodeRise = 0f;
+            if (electrodes != null) electrodes.gameObject.SetActive(false);
+            if (Cell != null) Cell.Electrodes.gameObject.SetActive(false);
+        }
         // Tools from the conditions library stand on the bench under this.
         public Transform ToolParent => visual;
         private readonly List<Mesh> meshes = new List<Mesh>();
@@ -169,6 +214,9 @@ namespace ARChemLab
 
         public void HideConditionTag() => conditionTag.gameObject.SetActive(false);
 
+        // A red "x No reaction" pops up over the vessel and the rim flashes red: the condition was wrong.
+        public void ShowNoReaction() => noReactionTimer = 3f;
+
         // Hot water vapour fogs the glass, then condenses into droplets on the cooler inside wall.
         public void PlayCondensation() => condense = 0f;
 
@@ -180,7 +228,12 @@ namespace ARChemLab
             jolt = 0f;
             sparkTimer = 0f;
             HideConditionTag();
+            noReactionTimer = 0f;
             ConnectTool(false);
+            if (Cell != null) Cell.ResetCell();
+            if (Balance != null) Balance.ResetRig();
+            if (Titration != null) Titration.ResetRig();
+            if (Foam != null) Foam.ResetRig();
             foreach (var drop in droplets)
                 drop.gameObject.SetActive(false);
             if (jarGlassMaterial != null)
@@ -209,7 +262,17 @@ namespace ARChemLab
             float pulse = speed > 0f ? 0.5f + 0.5f * Mathf.Sin(Time.time * speed) : 0f;
             float swell = hoveringJar ? 1.1f : 1f + 0.05f * pulse;
             jarRim.localScale = new Vector3(swell, 1f, swell);
-            var rimColor = hoveringJar ? Color.white : Color.Lerp(glow.GetColor("_BaseColor"), Color.white, 0.6f * pulse);
+            var rimColor = hoveringJar ? Color.white : Color.Lerp(LabTheme.Butter, Color.white, 0.6f * pulse);
+            noReactionTimer = Mathf.Max(0f, noReactionTimer - dt);
+            if (noReactionTimer > 2f)
+                rimColor = Color.Lerp(rimColor, new Color(1f, 0.15f, 0.1f), Mathf.Abs(Mathf.Sin(noReactionTimer * 9f)));
+            if (noReaction != null)
+            {
+                noReaction.gameObject.SetActive(noReactionTimer > 0f);
+                float popIn = Mathf.Clamp01((3f - noReactionTimer) / 0.2f);
+                noReaction.transform.localScale = Vector3.one * (Mathf.SmoothStep(0.4f, 1f, popIn) + 0.15f * Mathf.Sin(popIn * Mathf.PI));
+                noReaction.alpha = Mathf.Clamp01(noReactionTimer / 0.5f);
+            }
             jarRimMaterial.SetColor("_BaseColor", rimColor);
 
             jarHint.gameObject.SetActive(waiting && !hoveringJar);
@@ -226,7 +289,7 @@ namespace ARChemLab
 
             progressPop = Mathf.MoveTowards(progressPop, 0f, dt * 2.5f);
             reactionProgress.transform.localScale = Vector3.one * (1f + 0.35f * Mathf.Sin(progressPop * Mathf.PI));
-            reactionProgress.color = Color.Lerp(new Color(0.75f, 0.84f, 0.86f), new Color(0.51f, 0.92f, 0.77f), progressPop);
+            reactionProgress.color = Color.Lerp(LabTheme.Cream, LabTheme.Butter, progressPop);
         }
 
         private void AnimateElectrodes(float dt)
@@ -241,8 +304,10 @@ namespace ARChemLab
                 return;
             }
             electrodeRise = Mathf.MoveTowards(electrodeRise, connected ? 1f : 0f, dt / ElectrodeRiseSeconds);
-            electrodes.gameObject.SetActive(electrodeRise > 0f);
-            electrodes.localScale = new Vector3(1f, Mathf.SmoothStep(0f, 1f, electrodeRise), 1f);
+            var active = ActiveElectrodes;
+            if (active == null) return;
+            active.gameObject.SetActive(electrodeRise > 0f);
+            active.localScale = new Vector3(1f, Mathf.SmoothStep(0f, 1f, electrodeRise), 1f);
         }
 
         private void AnimateSpark(float dt)
@@ -304,6 +369,7 @@ namespace ARChemLab
                 post.SetParent(visual, false);
                 post.localPosition = terminal;
                 post.localScale = new Vector3(0.005f, 0.003f, 0.005f);
+                terminals.Add(post.gameObject);
                 post.GetComponent<MeshFilter>().sharedMesh = cylinderMesh;
                 var terminalMaterial = new Material(glow);
                 terminalMaterial.SetColor("_BaseColor", PortGrey);
@@ -321,14 +387,22 @@ namespace ARChemLab
             spark.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             spark.enabled = false;
 
-            conditionTag = Label("", ReactionZoneCentre + Vector3.up * 0.2f, 0.095f, new Color(1f, 0.6f, 0.32f), FontStyles.Bold);
+            conditionTag = Label("", ReactionZoneCentre + Vector3.up * 0.2f, 0.095f, LabTheme.Orange, FontStyles.Bold);
             conditionTag.name = "Condition tag";
             conditionTag.rectTransform.sizeDelta = new Vector2(0.17f, 0.05f);
             conditionTag.textWrappingMode = TextWrappingModes.Normal;
             conditionTag.characterSpacing = 0f;
             conditionTag.outlineWidth = 0.2f;
-            conditionTag.outlineColor = new Color32(10, 20, 26, 255);
+            conditionTag.outlineColor = new Color32(43, 31, 24, 255);
             conditionTag.gameObject.SetActive(false);
+
+            noReaction = Label("\u00D7  No reaction", ReactionZoneCentre + Vector3.up * 0.13f, 0.12f, new Color(1f, 0.32f, 0.26f), FontStyles.Bold);
+            noReaction.name = "No reaction";
+            noReaction.rectTransform.sizeDelta = new Vector2(0.2f, 0.04f);
+            noReaction.characterSpacing = 0f;
+            noReaction.outlineWidth = 0.25f;
+            noReaction.outlineColor = new Color32(30, 6, 6, 255);
+            noReaction.gameObject.SetActive(false);
         }
 
         private void Rod(string name, Vector3 from, Vector3 to, Mesh cylinderMesh)
@@ -392,8 +466,15 @@ namespace ARChemLab
         {
             var cam = Camera.main;
             if (cam == null) return;
+            if (noReaction != null && noReaction.gameObject.activeSelf)
+            {
+                // Takes the condition tag's place above the vessel while it shows.
+                noReaction.transform.position = transform.TransformPoint(ReactionZoneCentre + Vector3.up * (JarBaseHeight + jarLift + 0.165f));
+                noReaction.transform.rotation = Quaternion.LookRotation(noReaction.transform.position - cam.transform.position, cam.transform.up);
+            }
             if (conditionTag != null && conditionTag.gameObject.activeSelf)
             {
+                conditionTag.alpha = noReactionTimer > 0f ? 0f : 1f;
                 conditionTag.transform.position = transform.TransformPoint(ReactionZoneCentre + Vector3.up * (JarBaseHeight + jarLift + 0.165f));
                 conditionTag.transform.rotation = Quaternion.LookRotation(conditionTag.transform.position - cam.transform.position, cam.transform.up);
             }
@@ -417,9 +498,9 @@ namespace ARChemLab
 
             // BUILD zone: a soft pad with a ring where atoms appear and combine.
             var buildTop = BuildZoneCentre + Vector3.up * 0.0004f;
-            Part("Build zone pad", new LabMeshes.Builder().Fan(buildTop, LabMeshes.Circle(buildTop, ZoneRadius)), zoneFill);
+            buildZone.Add(Part("Build zone pad", new LabMeshes.Builder().Fan(buildTop, LabMeshes.Circle(buildTop, ZoneRadius)), zoneFill));
             var buildRing = BuildZoneCentre + Vector3.up * 0.0009f;
-            Part("Build zone ring", new LabMeshes.Builder().Ribbon(LabMeshes.Circle(buildRing, ZoneRadius), buildRing, 0.002f), glow);
+            buildZone.Add(Part("Build zone ring", new LabMeshes.Builder().Ribbon(LabMeshes.Circle(buildRing, ZoneRadius), buildRing, 0.002f), glow));
 
             // REACTION zone: a dark base with a glowing rim under a glass bell jar.
             var baseTop = ReactionZoneCentre + Vector3.up * JarBaseHeight;
@@ -437,17 +518,41 @@ namespace ARChemLab
             Part("Bell jar", new LabMeshes.Builder().Lathe(baseTop, BellJarProfile()), jarGlassMaterial).transform.SetParent(bellJar, false);
             BuildDroplets(baseTop);
             BuildIgniter(baseTop);
+            if (water != null)
+            {
+                Cell = new GameObject("Electrolysis cell").AddComponent<ElectrolysisCell>();
+                Cell.transform.SetParent(visual, false);
+                Cell.transform.localPosition = baseTop;
+                Cell.Build(jarGlass, water, metal, droplet, font);
+                Cell.gameObject.SetActive(false);
+                Balance = new GameObject("Mass balance").AddComponent<MassBalance>();
+                Balance.transform.SetParent(visual, false);
+                Balance.transform.localPosition = baseTop;
+                Balance.Build(jarGlass, water, metal, glow, font);
+                Balance.gameObject.SetActive(false);
+                Titration = new GameObject("Titration set").AddComponent<TitrationSet>();
+                Titration.transform.SetParent(visual, false);
+                Titration.transform.localPosition = baseTop;
+                Titration.Build(jarGlass, water, metal, glow, font);
+                Titration.gameObject.SetActive(false);
+                Foam = new GameObject("Foam set").AddComponent<FoamSet>();
+                Foam.transform.SetParent(visual, false);
+                Foam.transform.localPosition = baseTop;
+                Foam.Build(jarGlass, water, metal, glow, font);
+                Foam.gameObject.SetActive(false);
+            }
 
             float labelY = Thickness + 0.001f;
-            Label("BUILD", new Vector3(BuildZoneCentre.x, labelY, -0.067f), 0.12f, new Color(0.51f, 0.92f, 0.77f), FontStyles.Bold);
-            buildProgress = Label("Combine atoms here", new Vector3(BuildZoneCentre.x, labelY, -0.085f), 0.085f, new Color(0.75f, 0.84f, 0.86f), FontStyles.Normal);
-            Label("REACTION", new Vector3(ReactionZoneCentre.x, labelY, -0.067f), 0.12f, new Color(0.51f, 0.92f, 0.77f), FontStyles.Bold);
-            reactionProgress = Label("Reactants go in here", new Vector3(ReactionZoneCentre.x, labelY, -0.085f), 0.085f, new Color(0.75f, 0.84f, 0.86f), FontStyles.Normal);
-            jarHint = Label("", ReactionZoneCentre + Vector3.up * 0.15f, 0.1f, new Color(0.51f, 0.92f, 0.77f), FontStyles.Bold);
+            buildZone.Add(Label("BUILD", new Vector3(BuildZoneCentre.x, labelY, -0.067f), 0.12f, LabTheme.Butter, FontStyles.Bold).gameObject);
+            buildProgress = Label("Combine atoms here", new Vector3(BuildZoneCentre.x, labelY, -0.085f), 0.085f, LabTheme.Cream, FontStyles.Normal);
+            buildZone.Add(buildProgress.gameObject);
+            Label("REACTION", new Vector3(ReactionZoneCentre.x, labelY, -0.067f), 0.12f, LabTheme.Butter, FontStyles.Bold);
+            reactionProgress = Label("Reactants go in here", new Vector3(ReactionZoneCentre.x, labelY, -0.085f), 0.085f, LabTheme.Cream, FontStyles.Normal);
+            jarHint = Label("", ReactionZoneCentre + Vector3.up * 0.15f, 0.1f, LabTheme.Butter, FontStyles.Bold);
             jarHint.name = "Jar hint";
             jarHint.rectTransform.sizeDelta = new Vector2(0.2f, 0.04f);
             jarHint.outlineWidth = 0.2f;
-            jarHint.outlineColor = new Color32(10, 20, 26, 255);
+            jarHint.outlineColor = new Color32(43, 31, 24, 255);
             jarHint.gameObject.SetActive(false);
         }
 

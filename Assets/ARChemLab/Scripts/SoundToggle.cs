@@ -19,8 +19,8 @@ namespace ARChemLab
 
         private void Refresh()
         {
-            label.text = LabAudio.Muted ? "MUTED" : "SOUND ON";
-            label.color = LabAudio.Muted ? new Color(0.6f, 0.69f, 0.73f) : new Color(0.51f, 0.92f, 0.77f);
+            label.text = LabAudio.Muted ? "Muted" : "Sound";
+            label.color = LabAudio.Muted ? LabTheme.Muted : LabTheme.Ink;
         }
     }
 }

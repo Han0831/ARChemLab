@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ef8570ebfec84d38815af2186f7f4e3, type: 3}
+  m_Name: Chemical Library
+  m_EditorClassIdentifier: ARChemLab.Chemistry::ARChemLab.ChemicalLibrary
+  elements:
+  - {fileID: 11400000, guid: f8d2fc1266021418387ce62efa0b7e23, type: 2}
+  - {fileID: 11400000, guid: dc6c2718d5a75446d8224e7ee9488f4d, type: 2}
+  - {fileID: 11400000, guid: 30e2a4eb1c4394835a9060c3ddee1452, type: 2}
+  - {fileID: 11400000, guid: 519e59db0633b4f9c8eb7d5422a5de9d, type: 2}
+  substances:
+  - {fileID: 11400000, guid: 6ac3a284613584f20b819be76e8d7b03, type: 2}
+  - {fileID: 11400000, guid: 72a4c6f4429024e6f84bfa82143a2c9b, type: 2}
+  - {fileID: 11400000, guid: 8e8fe8e52b36a4a05b65e9abe2c8ba2e, type: 2}
+  - {fileID: 11400000, guid: 82b762cb2f41846b2879da0b99b14a0a, type: 2}
+  - {fileID: 11400000, guid: 4f82009db20894737bab8883ce8ab081, type: 2}
+  - {fileID: 11400000, guid: 39416ab31ddf9421bb167657375e0130, type: 2}
+  - {fileID: 11400000, guid: 7551d6c079f394eabb946997654473c2, type: 2}
