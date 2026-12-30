@@ -15,6 +15,8 @@ namespace ARChemLab
     {
         private const float IdleSeconds = 6f;
         private const float DemoSeconds = 2f;
+        // The row above the step bar ("Player 2 is operating", Your turn) is only used at a shared table.
+        private const float TableRow = 72f;
         private static readonly Color Mint = LabTheme.Orange;
 
         [SerializeField] private LabAtoms atoms;
@@ -48,6 +50,9 @@ namespace ARChemLab
 
         private Image frame, finger;
         private LabSurfaceScanner scanner;
+        private SharedLab shared;
+        private RectTransform observations;
+        private Vector2 barPlace, observationsPlace;
         private TMP_Text arrow;
         private Color barColor;
         private int lastIndex = -1;
@@ -59,6 +64,12 @@ namespace ARChemLab
         private void Awake()
         {
             barColor = bar.color;
+            shared = FindFirstObjectByType<SharedLab>(FindObjectsInactive.Include);
+            var list = FindFirstObjectByType<ObservationsUI>(FindObjectsInactive.Include);
+            observations = list != null ? list.Card : null;
+            barPlace = bar.rectTransform.anchoredPosition;
+            if (observations != null) observationsPlace = observations.anchoredPosition;
+            CloseGap();
             // The scanner's hints move into the step bar instead of floating over the camera view.
             scanner = FindFirstObjectByType<LabSurfaceScanner>(FindObjectsInactive.Include);
             if (scanner != null) scanner.HideHintLabel();
@@ -78,8 +89,17 @@ namespace ARChemLab
             lastTouch = Time.unscaledTime;
         }
 
+        // Working alone, the step bar and the observations move up into the empty shared-table row.
+        private void CloseGap()
+        {
+            var up = new Vector2(0f, shared != null && shared.Sharing ? 0f : TableRow);
+            bar.rectTransform.anchoredPosition = barPlace + up;
+            if (observations != null) observations.anchoredPosition = observationsPlace + up;
+        }
+
         private void Update()
         {
+            CloseGap();
             var touch = Touchscreen.current?.primaryTouch;
             if (touch != null && touch.press.isPressed)
             {

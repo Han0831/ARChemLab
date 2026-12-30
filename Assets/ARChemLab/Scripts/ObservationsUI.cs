@@ -12,6 +12,9 @@ namespace ARChemLab
         [SerializeField] private LabAtoms atoms;
         private bool[] seen = new bool[0];
 
+        // For the step guide, which keeps this card right under the step bar.
+        public RectTransform Card => (RectTransform)card.transform;
+
         // "Loud pop   Flash and heat   ..." with filled dots for what has been seen; used by the result card too.
         public string Summary => Build();
 
