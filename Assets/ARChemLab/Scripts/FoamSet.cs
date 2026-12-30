@@ -7,9 +7,9 @@ namespace ARChemLab
     // Elephant toothpaste: a tall measuring cylinder standing in a tray, with a thermometer probe in it.
     // Hydrogen peroxide is poured in and breaks down so slowly that only a few tiny bubbles rise. Dish soap
     // with a little colouring goes in next. When the catalyst (potassium iodide solution) is poured in, the
-    // oxygen comes all at once: the soap traps it, and one thick, striped rope of foam is squeezed out of the
-    // cylinder like toothpaste, shoots up, bends over and coils into the tray, steaming, while the thermometer climbs. Without soap the
-    // gas just fizzes away. A glowing splint held to the foam bursts back into flame: the gas is oxygen.
+    // oxygen comes all at once: the soap traps it, and thick foam gushes out of the cylinder, shoots up, runs down
+    // the glass and heaps up in the tray, steaming, while the thermometer climbs. Without soap the gas just
+    // fizzes away. A glowing splint held to the foam bursts back into flame: the gas is oxygen.
     // A magnified circle shows H2O2 becoming H2O and O2 while the I- catalyst comes out unchanged.
     // Positions are local to the rig's base centre (the reaction zone).
     public sealed class FoamSet : LabRig
@@ -55,15 +55,11 @@ namespace ARChemLab
         private readonly float[] bubbleAge = new float[36];
         private float bubbleRate = 0.7f, bubbleClock;
 
-        // The foam: one continuous rope, a spray of flecks at the first burst, and the glass's jolt.
-        private FoamRope rope;
-        // The foam's motion, simulated and checked in the editor (AR ChemLab > Stage 17 > Bake Foam).
-        public const string BakeName = "FoamBake";
-        private FoamBake bake;
-        private readonly List<Vector3> pose = new List<Vector3>();
-        private int shownFrame = -1;
-        private Material foamMaterial;
-        private Texture2D foamTexture, steamTexture;
+        // The foam: its body, a spray of flecks at the first burst, and the glass's jolt.
+        private FoamBody foam;
+        private float shownTime;
+        private Texture2D steamTexture;
+        private Mesh innerFoamMesh;
         private Transform cylinder;
         private float erupt = -1f;
         private bool withSoap;
@@ -137,19 +133,11 @@ namespace ARChemLab
             liquid = Part("Solution", transform, new LabMeshes.Builder().Prism(LabMeshes.Circle(Vector3.up * FillHeight, InnerRadius), FillHeight), liquidMaterial).transform;
             liquid.localPosition = LiquidBase;
 
-            foamTexture = FoamTexture();
-            foamMaterial = Tinted(metal, Color.white);
-            foamMaterial.SetTexture("_BaseMap", foamTexture);
-            // Wet foam: not metal at all, with a soft sheen.
-            if (foamMaterial.HasProperty("_Metallic")) foamMaterial.SetFloat("_Metallic", 0f);
-            if (foamMaterial.HasProperty("_Smoothness")) foamMaterial.SetFloat("_Smoothness", 0.22f);
-            // Foam scatters light through itself, so it never looks as dark as a solid surface: lift the
-            // albedo past 1 rather than use emission, whose shader variant may be stripped from the build.
-            foamMaterial.SetColor("_BaseColor", new Color(1.32f, 1.3f, 1.24f, 1f));
-            innerFoam = Part("Foam inside", transform, new LabMeshes.Builder().Prism(LabMeshes.Circle(Vector3.up, InnerRadius * 0.98f), 1f), foamMaterial).transform;
+            innerFoamMesh = InnerFoamMesh();
+            innerFoam = Visual("Foam inside", transform, innerFoamMesh, Resources.Load<Material>(FoamBody.SkinMaterial)).transform;
+            innerFoam.GetComponent<MeshRenderer>().receiveShadows = false;
             innerFoam.localPosition = LiquidBase;
-            rope = new FoamRope(transform, foamMaterial, Mouth);
-            bake = Resources.Load<FoamBake>(BakeName);
+            foam = new FoamBody(transform, Sphere, Mouth);
 
             var bubbleMaterial = Tinted(liquidSource, new Color(1f, 1f, 1f, 0.7f));
             for (int i = 0; i < bubbleAge.Length; i++)
@@ -158,14 +146,16 @@ namespace ARChemLab
                 bubble.gameObject.SetActive(false);
                 bubbles.Add(bubble);
             }
-            var fleckMaterial = Tinted(metal, new Color(1f, 0.93f, 0.78f));
+            var fleckMaterials = new[] { Tinted(metal, Color.white), Tinted(metal, new Color(0.56f, 0.87f, 0.985f)) };
+            foreach (var material in fleckMaterials)
+                if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
             for (int i = 0; i < 28; i++)
             {
-                var fleck = Visual("Foam fleck", transform, Sphere, fleckMaterial).transform;
+                var fleck = Visual("Foam fleck", transform, Sphere, fleckMaterials[i % fleckMaterials.Length]).transform;
                 fleck.gameObject.SetActive(false);
                 flecks.Add(new Fleck { Body = fleck });
             }
-            // Soft, round puffs of steam that always face the learner.
+            // Little clouds of steam that always face the learner.
             steamTexture = SteamTexture();
             for (int i = 0; i < 8; i++)
             {
@@ -320,8 +310,8 @@ namespace ARChemLab
             Temperature = StartTemperature;
             liquidMaterial.SetColor("_BaseColor", Clear);
             innerFoam.gameObject.SetActive(false);
-            rope.Clear();
-            shownFrame = -1;
+            foam.Clear();
+            shownTime = 0f;
             foreach (var fleck in flecks) fleck.Body.gameObject.SetActive(false);
             cylinder.localPosition = CylinderBase;
             for (int i = 0; i < bubbles.Count; i++)
@@ -463,8 +453,8 @@ namespace ARChemLab
             bubbleClock = Mathf.Min(bubbleClock, 3f);
         }
 
-        // The foam rope: pushed out fast at first, the push dying away over a few seconds. The glass jolts as it
-        // starts, and flecks of foam spray out with the first burst. Afterwards the heap slowly swells and slumps.
+        // The foam: pushed out fast at first, the push dying away over a few seconds. The glass jolts as it
+        // starts, and flecks of foam spray out with the first burst.
         private void AnimateFoam(float dt)
         {
             if (erupt < 0f || !withSoap)
@@ -476,17 +466,10 @@ namespace ARChemLab
             float fillUp = Mathf.Clamp01(erupt / 0.3f);
             innerFoam.localScale = new Vector3(1f, Mathf.Lerp(FillHeight, Mouth.y - LiquidBase.y, fillUp), 1f);
 
-            // Play the baked foam back. Once it has come to rest the mesh is left as it is.
-            float t = erupt - PushDelay;
-            if (bake != null && t >= 0f)
+            if (erupt >= PushDelay && shownTime < FoamBody.Duration)
             {
-                int frame = Mathf.Min(Mathf.FloorToInt(t * bake.frameRate * 2f), Mathf.CeilToInt(bake.Duration * bake.frameRate * 2f));
-                if (frame != shownFrame)
-                {
-                    shownFrame = frame;
-                    bake.Sample(t, pose);
-                    rope.Show(pose);
-                }
+                shownTime = erupt;
+                foam.Show(erupt);
             }
 
             float jolt = erupt < PushDelay ? 0f : Mathf.Clamp01(1f - (erupt - PushDelay) / 0.8f);
@@ -529,9 +512,10 @@ namespace ARChemLab
 
         private void AnimateSteam(float dt)
         {
-            bool hot = erupt >= 0f && Temperature > 45f && erupt < 16f;
+            // It clears away when the splint comes, so that the flame can be seen.
+            bool testing = splintTimer >= 0f, hot = erupt >= 0f && Temperature > 45f && erupt < 16f && !testing;
             if (hot) steamClock += dt * 2.2f;
-            var source = rope.Count > 0 ? rope.Top : Mouth;
+            var source = foam.Showing ? foam.Top : Mouth;
             float top = Mathf.Max(Mouth.y, source.y) + 0.01f;
             foreach (var (body, material) in steam)
             {
@@ -540,16 +524,17 @@ namespace ARChemLab
                     if (!hot || steamClock < 1f) continue;
                     steamClock -= 1f;
                     body.localPosition = new Vector3(source.x + Random.Range(-0.01f, 0.01f), top, source.z + Random.Range(-0.008f, 0.008f));
-                    body.localScale = Vector3.one * 0.014f;
+                    body.localScale = Vector3.zero;
                     body.gameObject.SetActive(true);
                     continue;
                 }
                 var p = body.localPosition;
-                p.y += dt * 0.025f;
+                p.y += dt * (testing ? 0.06f : 0.025f);
                 body.localPosition = p;
                 float life = Mathf.Clamp01((p.y - top) / 0.05f);
-                body.localScale = Vector3.one * Mathf.Lerp(0.014f, 0.05f, life);
-                material.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.45f * Mathf.Sin(life * Mathf.PI)));
+                // Little clouds: they swell, then shrink away.
+                body.localScale = Vector3.one * 0.019f * Mathf.Sin(Mathf.Sqrt(life) * Mathf.PI);
+                material.SetColor("_BaseColor", new Color(0.93f, 0.97f, 1f, 0.75f * (1f - life * 0.6f)));
                 if (life >= 1f) body.gameObject.SetActive(false);
             }
             steamClock = Mathf.Min(steamClock, 2f);
@@ -580,7 +565,7 @@ namespace ARChemLab
         }
 
         // The top of the foam, where the splint goes.
-        private Vector3 FoamTop() => (rope.Count > 0 ? rope.Top : Mouth) + Vector3.up * 0.014f;
+        private Vector3 FoamTop() => (foam.Showing ? foam.Top : Mouth) + Vector3.up * 0.014f;
 
         // The circle: before the catalyst the molecules just drift. Then the iodide ion visits one pair of
         // H2O2 molecules after the other: each pair becomes two H2O and one O2, which floats up and away.
@@ -643,20 +628,6 @@ namespace ARChemLab
             }
         }
 
-        // Foam: pale iodine-yellow, streaked lengthwise with the orange colouring that ran down the glass,
-        // and covered in small bubbles. Tiles in both directions.
-        // The foam's physics for this set, for the editor bake: the opening, the glass, the tray and bench,
-        // the bench's edges, and what stands on the bench (the catalyst beaker at its dock, the thermometer).
-        public static FoamRopeSim CreateSimulation()
-        {
-            var sim = new FoamRopeSim(Mouth, GlassRadius, CylinderBase.y, FloorAt);
-            var zone = LabBench.ReactionZoneCentre;
-            sim.Bounds = new Rect(-LabBench.Width * 0.5f - zone.x, -LabBench.Depth * 0.5f - zone.z, LabBench.Width, LabBench.Depth);
-            sim.Posts.Add(new Vector3(LabBench.ToolDock.x - zone.x, 0.016f, LabBench.ToolDock.z - zone.z));
-            sim.Posts.Add(new Vector3(MeterCentre.x, 0.03f, MeterCentre.z));
-            return sim;
-        }
-
         // What lies under a point of the set, following the tray's profile: its floor, the sloping wall up to the
         // rim, the round stand the tray sits on (the bell jar's base), then the bench top.
         public static float FloorAt(float x, float z)
@@ -675,66 +646,57 @@ namespace ARChemLab
             return -LabBench.JarBaseHeight;
         }
 
-        private static Texture2D FoamTexture()
+        // The foam filling the cylinder, one unit tall.
+        private static Mesh InnerFoamMesh()
         {
-            const int size = 256;
-            var pixels = new Color[size * size];
-            var random = new System.Random(5);
-            // Matte and smooth, like the real thing: pale cream, faintly yellow from the iodine, with soft
-            // lengthwise shading where the colouring ran.
-            var cream = new Color(1f, 0.98f, 0.9f);
-            var yellow = new Color(1f, 0.9f, 0.62f);
-            var peach = new Color(1f, 0.84f, 0.68f);
-            var bands = new[] { (0.12f, 0.16f, yellow), (0.45f, 0.1f, peach), (0.74f, 0.14f, yellow) };
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
+            const int sides = 32;
+            const int rows = 12;
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+            // The side, then a flat top: the last two rings share the rim, with the second pulled to the middle.
+            for (int row = 0; row <= rows + 2; row++)
+                for (int side = 0; side <= sides; side++)
                 {
-                    float u = (float)x / size, v = (float)y / size;
-                    var colour = cream;
-                    foreach (var (centre, width, tint) in bands)
-                    {
-                        // Streaks wander a little along the rope.
-                        float c = centre + 0.025f * Mathf.Sin(v * Mathf.PI * 4f + centre * 9f);
-                        float d = Mathf.Abs(Mathf.Repeat(u - c + 0.5f, 1f) - 0.5f);
-                        float k = 1f - Mathf.SmoothStep(width * 0.5f, width, d);
-                        colour = Color.Lerp(colour, tint, k * 0.55f);
-                    }
-                    float grain = 0.975f + 0.025f * Mathf.PerlinNoise(u * 24f, v * 24f);
-                    pixels[y * size + x] = colour * grain;
+                    float angle = side * Mathf.PI * 2f / sides;
+                    var direction = new Vector3(-Mathf.Sin(angle), 0f, -Mathf.Cos(angle));
+                    float y = Mathf.Min(1f, (float)row / rows);
+                    vertices.Add(direction * (row == rows + 2 ? 0f : InnerRadius * 0.98f) + Vector3.up * y);
+                    normals.Add(row > rows ? Vector3.up : direction);
                 }
-            // Bubbles: a bright centre and a darker rim, wrapped around the edges.
-            for (int n = 0; n < 1400; n++)
+            for (int row = 0; row < rows + 2; row++)
             {
-                int cx = random.Next(size), cy = random.Next(size);
-                float radius = 1f + (float)random.NextDouble() * (random.NextDouble() < 0.08 ? 3f : 1.6f);
-                int reach = Mathf.CeilToInt(radius + 1f);
-                for (int dy = -reach; dy <= reach; dy++)
-                    for (int dx = -reach; dx <= reach; dx++)
-                    {
-                        float d = Mathf.Sqrt(dx * dx + dy * dy);
-                        if (d > radius + 0.8f) continue;
-                        int px = (cx + dx + size) % size, py = (cy + dy + size) % size;
-                        float shade = d > radius - 0.9f ? 0.95f : 1.015f + 0.015f * (1f - d / radius);
-                        pixels[py * size + px] *= shade;
-                    }
+                if (row == rows) continue;
+                for (int side = 0; side < sides; side++)
+                {
+                    int a = row * (sides + 1) + side, b = a + 1, c = a + sides + 1, d = c + 1;
+                    triangles.Add(a); triangles.Add(b); triangles.Add(c);
+                    triangles.Add(b); triangles.Add(d); triangles.Add(c);
+                }
             }
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "Foam", wrapMode = TextureWrapMode.Repeat };
-            for (int i = 0; i < pixels.Length; i++) pixels[i].a = 1f;
-            texture.SetPixels(pixels);
-            texture.Apply(true);
-            return texture;
+            var mesh = new Mesh { name = "Foam inside" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            var open = new Color[vertices.Count];
+            for (int i = 0; i < open.Length; i++) open[i] = Color.white;
+            mesh.colors = open;
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
+        // A small cartoon cloud: a few round puffs with a clear edge.
         private static Texture2D SteamTexture()
         {
-            const int size = 64;
+            const int size = 128;
+            var puffs = new[] { new Vector3(0.5f, 0.5f, 0.27f), new Vector3(0.27f, 0.42f, 0.18f), new Vector3(0.74f, 0.44f, 0.19f), new Vector3(0.63f, 0.68f, 0.17f) };
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    float d = new Vector2(x - size * 0.5f + 0.5f, y - size * 0.5f + 0.5f).magnitude / (size * 0.5f);
-                    float a = Mathf.Clamp01(1f - d);
-                    pixels[y * size + x] = new Color(1f, 1f, 1f, a * a * (0.7f + 0.3f * Mathf.PerlinNoise(x * 0.15f, y * 0.15f)));
+                    float d = 1f;
+                    foreach (var puff in puffs) d = Mathf.Min(d, new Vector2((x + 0.5f) / size - puff.x, (y + 0.5f) / size - puff.y).magnitude - puff.z);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(-0.03f, 0.01f, d)));
                 }
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Steam", wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels(pixels);
@@ -745,9 +707,9 @@ namespace ARChemLab
         protected override void OnDestroy()
         {
             base.OnDestroy();
-            rope?.Destroy();
-            if (foamTexture != null) Destroy(foamTexture);
+            foam?.Destroy();
             if (steamTexture != null) Destroy(steamTexture);
+            if (innerFoamMesh != null) Destroy(innerFoamMesh);
         }
 
         private void Layout()
